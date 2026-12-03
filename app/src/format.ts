@@ -23,9 +23,18 @@ export function deviationText(deviationSec: number | undefined): string | null {
   return `기준보다 ${durationText(deviationSec)} ${deviationSec < 0 ? '빠름' : '늦음'}`;
 }
 
+/** one-line name of the 기준, shown under arrival times */
+export const BASELINE_NAME = '버스 앱 도착시간';
+
+/** how the 기준 is computed, for the 설정 page and explanations */
+export const BASELINE_HOW =
+  '카카오맵·광주버스 앱·전국 스마트 버스가 보여주는 도착시간과 같은 방식(광주 BIS 방식). ' +
+  '구간마다 방금 지나간 같은 노선 버스 3대의 소요시간을 최근 버스에 가중치(50·30·20%)를 두어 평균하고, ' +
+  '20분 안에 지나간 버스가 없으면 같은 요일·시간대의 평소 소요시간, 그것도 없으면 정류장당 2분으로 계산';
+
 /**
  * What the 기준 is, so the user can check the label:
- * "최근 8개 구간 실제 13분 · 기준 16분 (8정류장 × 2분)" or, in hybrid mode, "(이 구간들의 평소 소요시간)"
+ * "최근 8개 구간 실제 13분 · 기준 16분 (버스 앱이 예상한 시간)"
  */
 export function baselineText(info: LabelInfo): string | null {
   const n = info.sampleSegments;
@@ -33,7 +42,9 @@ export function baselineText(info: LabelInfo): string | null {
   const how =
     info.baselineMode === 'hybrid'
       ? '이 구간들의 같은 시간대 평소 소요시간'
-      : `${n}정류장 × ${info.nominalMinPerStop ?? 2}분`;
+      : info.baselineMode === 'nominal'
+        ? `${n}정류장 × ${info.nominalMinPerStop ?? 2}분`
+        : '버스 앱이 그 구간에 예상한 시간';
   return `최근 ${n}개 구간 실제 ${durationText(info.actualSec)} · 기준 ${durationText(info.baselineSec)} (${how})`;
 }
 

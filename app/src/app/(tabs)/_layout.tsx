@@ -22,7 +22,7 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: '정류장',
-          headerTitle: '광주버스 · 정류장',
+          headerTitle: 'busTracker · 정류장',
           tabBarIcon: ({ color }) => <TabIcon glyph="🚏" color={color} />,
         }}
       />
@@ -30,7 +30,7 @@ export default function TabsLayout() {
         name="routes"
         options={{
           title: '노선',
-          headerTitle: '광주버스 · 노선',
+          headerTitle: 'busTracker · 노선',
           tabBarIcon: ({ color }) => <TabIcon glyph="🚌" color={color} />,
         }}
       />

@@ -445,6 +445,7 @@ function arrivals(stopRecId: string): StopArrivals {
         busOrd: bus.ord,
         stopsAway,
         etaSec: Math.max(20, Math.round(remaining)),
+        baselineEtaSec: Math.max(20, Math.round(stopsAway * SEG_SEC - bus.atStopSinceSec)),
         nominalEtaSec: stopsAway * NOMINAL_MIN_PER_STOP * 60,
         punctuality: bus.punctuality,
       });

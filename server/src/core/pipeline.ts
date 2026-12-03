@@ -54,7 +54,7 @@ export function step(input: StepInput): StepOutput {
 
   for (const f of tracked.finished) {
     // label with the profile as it was BEFORE this trip was added (no self-reference)
-    const baseline = makeBaseline(input.baselineMode, nominalSec, profile);
+    const baseline = makeBaseline(input.baselineMode, nominalSec, profile, state.recent);
     const m = measure(f.segs, baseline, null);
     if (!m) continue;
     const predictedLabel = train(model, f.feats, m.label, TUNING.modelMinTrips);

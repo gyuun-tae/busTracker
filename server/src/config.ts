@@ -50,8 +50,16 @@ export const TUNING = {
   vanishMs: 10 * 60_000,
   /** trips shorter than this are not recorded */
   minTripSegs: 5,
-  /** real-time segment observations kept this long */
-  recentWindowMs: 40 * 60_000,
+  /** real-time segment observations kept this long (the BIS 기준 of a whole trip looks back this far) */
+  recentWindowMs: 90 * 60_000,
+
+  // --- "BIS 방식" 기준 (what KakaoMap / 광주 BIS / 전국 스마트 버스 show), see core/bis.ts ---
+  bis: {
+    /** weighted moving average over the last buses on the segment, newest first */
+    weights: [0.5, 0.3, 0.2],
+    /** a segment observation older than this is not "real time" any more -> historical mean */
+    staleMin: 20,
+  },
 
   // --- ETA ---
   /** weight (in pseudo-observations) of the historical/nominal prior vs live observations */
@@ -79,4 +87,14 @@ export const TUNING = {
   budgetSafety: 0.9,
 };
 
-export type BaselineMode = 'nominal' | 'hybrid';
+/**
+ * 정시 기준:
+ *  - bis     (default): what regular bus apps show — BIS-style segment ETA (recent buses → history → 2 min)
+ *  - nominal: N stops × nominalMinPerStop
+ *  - hybrid : historical mean of the segment at that hour, nominal otherwise
+ */
+export type BaselineMode = 'bis' | 'nominal' | 'hybrid';
+
+export function parseBaselineMode(v: string | undefined): BaselineMode {
+  return v === 'nominal' || v === 'hybrid' ? v : 'bis';
+}

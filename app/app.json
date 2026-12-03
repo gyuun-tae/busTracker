@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "광주버스",
+    "name": "busTracker",
     "slug": "bustracker",
     "version": "1.0.0",
     "orientation": "portrait",

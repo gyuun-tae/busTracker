@@ -1,6 +1,6 @@
 {
-  "name": "광주버스 - busTracker",
-  "short_name": "광주버스",
+  "name": "busTracker",
+  "short_name": "busTracker",
   "description": "광주 시내버스 빠름·정시·늦음 추적",
   "lang": "ko",
   "start_url": "/",

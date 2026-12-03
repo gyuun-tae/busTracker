@@ -1,8 +1,10 @@
 /**
  * Punctuality label (빠름 / 정시 / 늦음).
  *
- * Baseline ("정시"):
- *   - nominal: every stop takes `nominalMinPerStop` minutes — the "N정류장 전 ≈ N×2분" rule regular bus apps use.
+ * Baseline ("정시"), per segment:
+ *   - bis    : what regular bus apps (KakaoMap, 광주 BIS, 전국 스마트 버스) predicted for that segment when the bus
+ *              started it — the last few buses' times on it, else its usual time, else 2 min. See core/bis.ts.
+ *   - nominal: every stop takes `nominalMinPerStop` minutes ("N정류장 전 ≈ N×2분").
  *   - hybrid : the historical profile of that segment at that hour when we have enough samples, nominal otherwise.
  *
  * deviation = Σ actual − Σ baseline over the bus's last `labelWindowSegs` segments.
@@ -10,12 +12,19 @@
  */
 import type { PunctualityLabel } from '../api-types';
 import { TUNING, type BaselineMode } from '../config';
+import { bisSegSec, makeBisContext } from './bis';
 import { profileLookup, type Profile } from './profile';
 import type { Seg } from './types';
 
-export type BaselineFn = (ord: number, ts: number) => number;
+/** baseline seconds of segment `ord` that the bus finished at `endTs` after `dur` seconds */
+export type BaselineFn = (ord: number, endTs: number, dur: number) => number;
 
-export function makeBaseline(mode: BaselineMode, nominalSec: number, profile: Profile | null): BaselineFn {
+export function makeBaseline(mode: BaselineMode, nominalSec: number, profile: Profile | null, recent: Seg[] = []): BaselineFn {
+  if (mode === 'bis') {
+    const ctx = makeBisContext(recent, profile, nominalSec);
+    // judged against what the apps showed when the bus entered the segment
+    return (ord, endTs, dur) => bisSegSec(ctx, ord, endTs - dur * 1000).sec;
+  }
   if (mode === 'nominal' || !profile) return () => nominalSec;
   return (ord, ts) => profileLookup(profile, ord, ts, 5)?.mean ?? nominalSec;
 }
@@ -44,7 +53,7 @@ export function measure(segs: Seg[], baseline: BaselineFn, window: number | null
   let base = 0;
   for (const [ord, dur, endTs] of use) {
     actual += dur;
-    base += baseline(ord, endTs);
+    base += baseline(ord, endTs, dur);
   }
   return {
     label: classify(actual, base),

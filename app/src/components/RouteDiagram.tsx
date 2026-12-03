@@ -129,7 +129,8 @@ export function RouteDiagram({ stops, turnOrd, buses, congested, selected, segSe
                 style={[
                   styles.busDot,
                   { top: y - 8, left: LINE_X - 8, backgroundColor: color },
-                  predicted && { borderStyle: 'dashed' },
+                  // AI prediction = hollow
+                  predicted && { backgroundColor: '#fff', borderColor: color, borderWidth: 4 },
                 ]}
               />
               <Pressable
@@ -140,13 +141,12 @@ export function RouteDiagram({ stops, turnOrd, buses, congested, selected, segSe
                   {
                     top: y - CHIP_H / 2 + stackIdx * (CHIP_H + 2),
                     left: 4,
-                    backgroundColor: color,
-                    borderColor: predicted ? '#fff' : color,
+                    backgroundColor: predicted ? '#fff' : color,
+                    borderColor: color,
                   },
-                  predicted && { borderStyle: 'dashed' },
                   sel && styles.busChipSel,
                 ]}>
-                <Text style={styles.busChipText} numberOfLines={1}>
+                <Text style={[styles.busChipText, predicted && { color }]} numberOfLines={1}>
                   🚌 {labelTitle(bus.punctuality)}
                 </Text>
               </Pressable>

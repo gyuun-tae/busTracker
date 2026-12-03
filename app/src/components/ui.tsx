@@ -39,7 +39,7 @@ export function T({
   );
 }
 
-/** Colored label chip. Predicted labels get a dashed white ring and the "예측" suffix. */
+/** Colored label chip. AI-predicted labels are hollow (white fill, colored border and text) + "예측". */
 export function LabelChip({ info, size = 'md' }: { info: LabelInfo | undefined; size?: 'sm' | 'md' }) {
   const predicted = info?.source === 'predicted' && !!info.label;
   const color = labelColor(info);
@@ -48,11 +48,9 @@ export function LabelChip({ info, size = 'md' }: { info: LabelInfo | undefined; 
       style={[
         styles.chip,
         size === 'sm' && styles.chipSm,
-        { backgroundColor: color, borderColor: predicted ? '#FFFFFF' : color },
-        predicted && styles.chipPredicted,
-        predicted && { outlineColor: color },
+        { backgroundColor: predicted ? '#FFFFFF' : color, borderColor: color },
       ]}>
-      <Text style={[styles.chipText, size === 'sm' && styles.chipTextSm]}>{labelTitle(info)}</Text>
+      <Text style={[styles.chipText, size === 'sm' && styles.chipTextSm, predicted && { color }]}>{labelTitle(info)}</Text>
     </View>
   );
 }
@@ -74,8 +72,8 @@ export function Legend({ compact }: { compact?: boolean }) {
         </View>
       ))}
       <View style={styles.legendItem}>
-        <View style={[styles.dot, styles.dotPredicted, { backgroundColor: LabelColors.none }]} />
-        <Text style={{ color: c.sub, fontSize: 12 }}>점선 테두리 = 예측(AI)</Text>
+        <View style={[styles.dot, styles.dotPredicted]} />
+        <Text style={{ color: c.sub, fontSize: 12 }}>속이 빈 표시 = AI 예측</Text>
       </View>
     </View>
   );
@@ -171,7 +169,6 @@ export const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   chipSm: { paddingHorizontal: 6, paddingVertical: 1 },
-  chipPredicted: { borderStyle: 'dashed', outlineWidth: 1, outlineStyle: 'solid' },
   chipText: { color: '#fff', fontWeight: '700', fontSize: 13 },
   chipTextSm: { fontSize: 11 },
   legend: {
@@ -184,7 +181,7 @@ export const styles = StyleSheet.create({
   },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   dot: { width: 12, height: 12, borderRadius: 6 },
-  dotPredicted: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#374151' },
+  dotPredicted: { borderWidth: 3, borderColor: '#6B7280', backgroundColor: '#FFFFFF' },
   seg: { flexDirection: 'row', borderRadius: 10, padding: 3 },
   segItem: { flex: 1, alignItems: 'center', paddingVertical: 7, borderRadius: 8 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },

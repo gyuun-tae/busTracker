@@ -18,7 +18,7 @@ export default function RootLayout() {
       <FavoritesProvider>
         <StatusBar style={dark ? 'light' : 'dark'} />
         <Stack screenOptions={{ headerBackTitle: '뒤로' }}>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: '광주버스' }} />
+          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'busTracker' }} />
           <Stack.Screen name="route/[id]/index" options={{ title: '노선' }} />
           <Stack.Screen name="route/[id]/stats" options={{ title: '노선 통계' }} />
           <Stack.Screen name="stop/[id]" options={{ title: '도착 정보' }} />

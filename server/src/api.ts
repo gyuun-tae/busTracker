@@ -12,7 +12,8 @@ import type {
   StopArrivals,
   StopSearchResult,
 } from './api-types';
-import { REGIONS, TUNING, type BaselineMode } from './config';
+import { parseBaselineMode, REGIONS, TUNING, type BaselineMode } from './config';
+import { bisEtaSec, makeBisContext } from './core/bis';
 import { congestedSegments, etaSec, makeEtaContext } from './core/eta';
 import { argmax, predict, type NBModel, type Probs } from './core/model';
 import { featuresAt } from './core/pipeline';
@@ -24,7 +25,7 @@ import { getBlobs, getRoutes, loadRouteContext, type RouteContext, type RouteRow
 import type { Env } from './env';
 
 const regionOf = (id: string) => REGIONS.find((r) => r.id === id) ?? REGIONS[0];
-const baselineMode = (env: Env): BaselineMode => (env.BASELINE_MODE === 'hybrid' ? 'hybrid' : 'nominal');
+const baselineMode = (env: Env): BaselineMode => parseBaselineMode(env.BASELINE_MODE);
 
 function summary(r: RouteRow): RouteSummary {
   return {
@@ -61,7 +62,7 @@ function labelFor(env: Env, ctx: RouteContext, no: string, v: VehicleState, now:
   const probs = predict(ctx.model, feats, TUNING.modelMinTrips);
   if (v.segs.length >= TUNING.labelMinSegs) {
     const mode = baselineMode(env);
-    const m = measure(v.segs, makeBaseline(mode, region.nominalMinPerStop * 60, ctx.profile))!;
+    const m = measure(v.segs, makeBaseline(mode, region.nominalMinPerStop * 60, ctx.profile, ctx.state.recent))!;
     return {
       info: {
         label: m.label,
@@ -221,6 +222,7 @@ export async function stopArrivals(env: Env, stopId: string, now = Date.now()): 
     const region = regionOf(ctx.route.region_id);
     const nominal = region.nominalMinPerStop * 60;
     const etaCtx = makeEtaContext(now, nominal, ctx.profile, ctx.state.recent);
+    const bisCtx = makeBisContext(ctx.state.recent, ctx.profile, nominal);
     const upcoming = liveVehicles(ctx, now)
       .filter(([, v]) => v.ord < row.ord && row.ord - v.ord <= 60)
       .map(([no, v]) => {
@@ -233,6 +235,7 @@ export async function stopArrivals(env: Env, stopId: string, now = Date.now()): 
           busOrd: v.ord,
           stopsAway,
           etaSec: etaSec(etaCtx, v, row.ord, probs),
+          baselineEtaSec: bisEtaSec(bisCtx, v, row.ord, now),
           nominalEtaSec: stopsAway * nominal,
           punctuality: info,
         } satisfies Arrival;

@@ -1,4 +1,4 @@
-import type { BaselineMode, ProviderName } from './config';
+import type { ProviderName } from './config';
 
 export interface Env {
   DB: D1Database;
@@ -10,6 +10,6 @@ export interface Env {
   ADMIN_TOKEN?: string;
   /** overrides every region's provider, e.g. "mock" for local development */
   PROVIDER?: ProviderName | '';
-  /** "nominal" (N stops × 2 min, default) or "hybrid" (historical profile when available) */
-  BASELINE_MODE?: BaselineMode;
+  /** "bis" (default: what bus apps show, see core/bis.ts), "nominal" (N stops × 2 min) or "hybrid" (historical profile) */
+  BASELINE_MODE?: string;
 }

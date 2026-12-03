@@ -27,7 +27,7 @@
   ],
   "vars": {
     "PROVIDER": "",
-    "BASELINE_MODE": "nominal"
+    "BASELINE_MODE": "bis"
   }
   // secrets (wrangler secret put): DATA_GO_KR_KEY, ADMIN_TOKEN
 }

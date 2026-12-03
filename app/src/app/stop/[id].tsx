@@ -2,7 +2,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 
-import { api, regionOfRoute } from '@/api/client';
+import { api } from '@/api/client';
 import { groupByRoute, type RouteGroup } from '@/arrivals';
 import { RouteArrivalRow } from '@/components/RouteArrivalRow';
 import { ErrorView, Legend, Loading, Star } from '@/components/ui';
@@ -19,16 +19,7 @@ export default function StopArrivalsScreen() {
   const router = useRouter();
   const fav = useFavorites();
   const arr = usePolling(() => api.stopArrivals(id), `arrivals:${id}`, 15_000);
-  const [nominalMin, setNominalMin] = useState<number | null>(null);
   const [pinFull, setPinFull] = useState(false);
-
-  const firstRoute = arr.data?.routes[0]?.routeId ?? arr.data?.arrivals[0]?.routeId;
-  useEffect(() => {
-    if (!firstRoute) return;
-    regionOfRoute(firstRoute)
-      .then((r) => r && setNominalMin(r.nominalMinPerStop))
-      .catch(() => {});
-  }, [firstRoute]);
 
   useEffect(() => {
     if (!pinFull) return;
@@ -76,7 +67,6 @@ export default function StopArrivalsScreen() {
     );
   }
 
-  const nm = nominalMin ?? 2;
   const openRoute = (g: RouteGroup) => {
     const a = g.arrivals[0];
     router.push({
@@ -138,7 +128,7 @@ export default function StopArrivalsScreen() {
         <Legend compact />
         <Text style={{ color: c.sub, fontSize: 12, paddingBottom: 6 }}>
           큰 숫자: 실제 구간 소요시간과 이 버스의 속도를 반영한 예상 도착시간{'\n'}
-          기준: 일반 버스 앱 방식, 남은 정류장 수 × {nm}분
+          기준: 카카오맵·광주버스 앱과 같은 방식(직전 버스 3대의 구간 소요시간)으로 계산한 도착시간
         </Text>
       </View>
       <SectionList
@@ -150,7 +140,15 @@ export default function StopArrivalsScreen() {
             <Text style={[styles.section, { color: section.key === 'pinned' ? PIN : c.sub }]}>{section.title}</Text>
           ) : null
         }
-        renderItem={({ item }) => <RouteArrivalRow group={item} nominalMin={nm} onPress={() => openRoute(item)} />}
+        renderItem={({ item }) => (
+          <RouteArrivalRow
+            group={item}
+            onPress={() => openRoute(item)}
+            onTogglePin={() => {
+              if (!fav.togglePin(id, { routeId: item.routeId, routeNo: item.routeNo })) setPinFull(true);
+            }}
+          />
+        )}
         ListEmptyComponent={<Text style={{ color: c.sub, padding: 24, textAlign: 'center' }}>도착 예정 버스가 없습니다</Text>}
       />
     </View>

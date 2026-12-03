@@ -74,7 +74,8 @@ cd app; npm run build:apk
 
 | 항목 | 기본값 | 설명 |
 |---|---|---|
-| `BASELINE_MODE` | `nominal` | 정시 기준. `nominal` = 정류장당 2분, `hybrid` = 쌓인 구간 이력 |
+| `BASELINE_MODE` | `bis` | 정시 기준. `bis` = 카카오맵·광주버스 앱과 같은 BIS 방식(직전 버스 3대 구간 소요시간 가중평균 → 평소 시간 → 2분), `nominal` = 정류장당 2분, `hybrid` = 쌓인 구간 이력 |
+| `TUNING.bis` | 0.5/0.3/0.2, 20분 | BIS 기준의 가중치와 실시간 관측 유효시간 (`server/src/config.ts`) |
 | `tolRatio` / `tolMinSec` | 15% / 60초 | 이 범위 안이면 정시 |
 | `labelWindowSegs` | 8 | 최근 몇 구간으로 레이블을 정할지 |
 | `modelMinTrips` | 20 | 모델이 예측을 시작하는 최소 운행 수 |

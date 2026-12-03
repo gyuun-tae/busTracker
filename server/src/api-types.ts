@@ -39,8 +39,9 @@ export interface LabelInfo {
   /** what the bus actually took over those segments, and what the 정시 기준 says they should take (seconds) */
   actualSec?: number;
   baselineSec?: number;
-  /** how the 기준 is built: "nominal" = segments × nominalMinPerStop, "hybrid" = usual time of those segments */
-  baselineMode?: 'nominal' | 'hybrid';
+  /** how the 기준 is built: "bis" = what bus apps (KakaoMap, 광주 BIS) predicted for those segments,
+   *  "nominal" = segments × nominalMinPerStop, "hybrid" = usual time of those segments */
+  baselineMode?: 'bis' | 'nominal' | 'hybrid';
   nominalMinPerStop?: number;
 }
 
@@ -52,7 +53,7 @@ export interface Health {
   dailyBudget: number;
   trackedRoutes: number;
   tripsRecorded: number;
-  /** "nominal" | "hybrid" — what 정시 is measured against */
+  /** "bis" | "nominal" | "hybrid" — what 정시 is measured against */
   baselineMode?: string;
   /** recent collector errors (e.g. API key not active yet) */
   errors?: string[];
@@ -128,7 +129,9 @@ export interface Arrival {
   stopsAway: number;
   /** our corrected ETA (historical + real-time segment times + this bus's pace) */
   etaSec: number;
-  /** the "standard app" ETA: stopsAway * nominalMinPerStop */
+  /** 기준 ETA = what regular bus apps (KakaoMap, 광주 BIS, 전국 스마트 버스) show: BIS-style segment times */
+  baselineEtaSec: number;
+  /** simple ETA: stopsAway * nominalMinPerStop */
   nominalEtaSec: number;
   punctuality: LabelInfo;
 }

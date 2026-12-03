@@ -1,4 +1,5 @@
 ﻿import { describe, expect, it } from 'vitest';
+import { bisEtaSec, bisSegSec, makeBisContext } from '../src/core/bis';
 import { etaSec, expectedSec, makeEtaContext } from '../src/core/eta';
 import { emptyModel, predict, train } from '../src/core/model';
 import { featuresAt, step } from '../src/core/pipeline';
@@ -60,6 +61,38 @@ describe('punctuality', () => {
     const m = measure(segs, makeBaseline('nominal', 120, null))!;
     expect(m.sampleSegments).toBe(8);
     expect(m.actualSec).toBe(3 * 300 + 5 * 80);
+  });
+});
+
+describe('BIS 기준 (what bus apps show)', () => {
+  it('uses a weighted average of the last 3 buses on the segment, newest heaviest', () => {
+    const recent: Seg[] = [
+      [5, 100, T0 - 15 * MIN],
+      [5, 200, T0 - 10 * MIN],
+      [5, 300, T0 - 5 * MIN],
+      [5, 999, T0 + MIN], // after the moment asked about -> ignored
+    ];
+    const ctx = makeBisContext(recent, null, 120);
+    expect(bisSegSec(ctx, 5, T0)).toEqual({ sec: 0.5 * 300 + 0.3 * 200 + 0.2 * 100, source: 'live' });
+  });
+
+  it('falls back to history, then 2 min, when no recent bus drove the segment', () => {
+    const p = emptyProfile();
+    for (let i = 0; i < 5; i++) profileAdd(p, [[6, 90, T0 - 7 * 86_400_000 + i * MIN]]); // last Monday, same hour
+    const ctx = makeBisContext([[6, 500, T0 - 30 * MIN]], p, 120); // 30 min old -> stale
+    expect(bisSegSec(ctx, 6, T0)).toEqual({ sec: 90, source: 'history' });
+    expect(bisSegSec(ctx, 7, T0)).toEqual({ sec: 120, source: 'nominal' });
+  });
+
+  it('sums segment estimates for the ETA and judges labels against them', () => {
+    const recent: Seg[] = [3, 4, 5].map((o): Seg => [o, 60, T0 - 2 * MIN]);
+    const ctx = makeBisContext(recent, null, 120);
+    const v = { ord: 3, arrivedAt: T0 - 20_000 } as Parameters<typeof bisEtaSec>[1];
+    expect(bisEtaSec(ctx, v, 6, T0)).toBe(40 + 60 + 60);
+    // a bus that took 60 s per segment is "정시" against the BIS 기준 (but "빠름" against 2 min/stop)
+    const segs: Seg[] = [3, 4, 5].map((o, i): Seg => [o, 60, T0 + (i + 1) * MIN]);
+    expect(measure(segs, makeBaseline('bis', 120, null, recent))!.label).toBe('ontime');
+    expect(measure(segs, makeBaseline('nominal', 120, null))!.label).toBe('early');
   });
 });
 

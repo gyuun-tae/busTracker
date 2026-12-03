@@ -12,7 +12,7 @@ export default function Root({ children }: PropsWithChildren) {
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
-        <title>광주버스</title>
+        <title>busTracker</title>
         <meta name="description" content="광주 시내버스 빠름·정시·늦음 추적" />
         <meta name="theme-color" content="#2563EB" />
         <meta name="mobile-web-app-capable" content="yes" />
@@ -21,7 +21,7 @@ export default function Root({ children }: PropsWithChildren) {
             With "default", iOS home-screen apps report the screen taller than what is visible (by about the
             status bar height), so the bottom of the app ran off-screen. */}
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <meta name="apple-mobile-web-app-title" content="광주버스" />
+        <meta name="apple-mobile-web-app-title" content="busTracker" />
         <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
         <link rel="manifest" href="/manifest.json" />
         <ScrollViewStyleReset />

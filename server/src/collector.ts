@@ -1,8 +1,8 @@
-﻿/**
+/**
  * Cron (every minute): poll bus positions for every tracked route, run the pipeline, persist.
  * Also auto-registers configured routes that are not in the DB yet (at most one per run).
  */
-import { REGIONS, TUNING, type BaselineMode, type RegionConfig } from './config';
+import { parseBaselineMode, REGIONS, TUNING, type BaselineMode, type RegionConfig } from './config';
 import { emptyModel } from './core/model';
 import { step } from './core/pipeline';
 import { emptyProfile } from './core/profile';
@@ -101,19 +101,24 @@ export async function runCollector(env: Env, now = Date.now()): Promise<{ polled
 
   const ids = due.map((r) => r.id);
   const [states, blobs] = await Promise.all([getStates(env, ids), getBlobs(env, ids.flatMap((id) => [`profile:${id}`, `model:${id}`]))]);
-  const baselineMode: BaselineMode = env.BASELINE_MODE === 'hybrid' ? 'hybrid' : 'nominal';
+  const baselineMode: BaselineMode = parseBaselineMode(env.BASELINE_MODE);
 
-  const feeds = await Promise.all(
-    due.map(async (r) => {
-      const region = REGIONS.find((x) => x.id === r.region_id)!;
+  // one route at a time with one retry: TAGO answers "가용한 세션이 존재하지 않습니다 (30/30)" when its
+  // connection pool is full, which parallel requests make more likely
+  const feeds: (Awaited<ReturnType<ReturnType<typeof getProvider>['getBuses']>> | null)[] = [];
+  for (const r of due) {
+    const region = REGIONS.find((x) => x.id === r.region_id)!;
+    let feed = null;
+    for (let attempt = 0; attempt < 2 && !feed; attempt++) {
       try {
-        return await getProvider(env, region, usage.onCall).getBuses(r.provider_route_id);
+        if (attempt) await new Promise((res) => setTimeout(res, 1500));
+        feed = await getProvider(env, region, usage.onCall).getBuses(r.provider_route_id);
       } catch (e) {
-        errors.push(`${r.route_no}: ${(e as Error).message}`);
-        return null;
+        if (attempt) errors.push(`${r.route_no}: ${(e as Error).message}`);
       }
-    }),
-  );
+    }
+    feeds.push(feed);
+  }
 
   const stmts: D1PreparedStatement[] = [];
   let tripCount = 0;
@@ -179,7 +184,7 @@ export async function backfillMock(env: Env, hours: number, now = Date.now()) {
         segDist: segDistances(stops),
         stopsCount: stops.length,
         nominalSec: region.nominalMinPerStop * 60,
-        baselineMode: env.BASELINE_MODE === 'hybrid' ? 'hybrid' : 'nominal',
+        baselineMode: parseBaselineMode(env.BASELINE_MODE),
       });
       state = out.state;
       trips.push(...out.trips);

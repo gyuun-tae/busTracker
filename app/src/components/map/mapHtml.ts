@@ -23,7 +23,7 @@ export const MAP_HTML = `<!DOCTYPE html>
          border: 2.5px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.45);
          display: flex; align-items: center; justify-content: center;
          color: #fff; font: 700 11px/1 -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; }
-  .bus.pred { border-style: dashed; box-shadow: 0 0 0 2px rgba(0,0,0,.35), 0 1px 4px rgba(0,0,0,.45); }
+  .bus.pred { background: #fff; border-width: 5px; }
   .bus.sel { transform: scale(1.35); box-shadow: 0 0 0 4px rgba(250,204,21,.9), 0 1px 6px rgba(0,0,0,.5); }
   .msg { position: absolute; z-index: 1000; left: 50%; top: 50%; transform: translate(-50%,-50%);
          font: 14px sans-serif; color: #374151; }
@@ -107,7 +107,8 @@ export const MAP_HTML = `<!DOCTYPE html>
   function busIcon(b, selected) {
     var cls = 'bus' + (b.predicted ? ' pred' : '') + (selected ? ' sel' : '');
     return L.divIcon({ className: '', iconSize: [22, 22], iconAnchor: [11, 11],
-      html: '<div class="' + cls + '" style="background:' + b.color + '"></div>' });
+      // AI prediction = hollow marker (white fill, colored ring) so it reads differently from a measured label
+      html: '<div class="' + cls + '" style="' + (b.predicted ? 'border-color:' + b.color : 'background:' + b.color) + '"></div>' });
   }
 
   function setLive(m) {
