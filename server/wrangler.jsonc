@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bustracker",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+  // collector: every minute (KST quiet hours are skipped in code)
+  "triggers": { "crons": ["* * * * *"] },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "bustracker",
+      // replaced by `wrangler d1 create bustracker` output before the first remote deploy
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    "PROVIDER": "",
+    "BASELINE_MODE": "nominal"
+  }
+  // secrets (wrangler secret put): DATA_GO_KR_KEY, ADMIN_TOKEN
+}

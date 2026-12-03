@@ -1,0 +1,303 @@
+{
+  "generatedAt": "2026-12-03T01:57:37.579Z",
+  "setup": {
+    "days": 14,
+    "routes": [
+      "30",
+      "57",
+      "24",
+      "08",
+      "07",
+      "788"
+    ],
+    "baselineMode": "hybrid",
+    "nominalMinPerStop": 2,
+    "pollingSec": 60
+  },
+  "trips": 7635,
+  "segmentMeasurement": {
+    "n": 336180,
+    "maeSec": 20.2,
+    "rmseSec": 24.7,
+    "biasSec": 0.8
+  },
+  "observedMinPerStop": 2.2,
+  "labelDistribution": {
+    "early": 654,
+    "ontime": 6132,
+    "late": 849
+  },
+  "labelByTrueVehicleBias": {
+    "1": {
+      "early": 5,
+      "ontime": 3083,
+      "late": 86
+    },
+    "0.82": {
+      "early": 525,
+      "ontime": 917,
+      "late": 0
+    },
+    "1.1": {
+      "early": 0,
+      "ontime": 724,
+      "late": 393
+    },
+    "0.9": {
+      "early": 124,
+      "ontime": 1133,
+      "late": 2
+    },
+    "1.2": {
+      "early": 0,
+      "ontime": 275,
+      "late": 368
+    }
+  },
+  "vehiclePaceVsHiddenBias": {
+    "vehicles": 107,
+    "pearson": 0.965
+  },
+  "model": {
+    "evaluated": 7515,
+    "accuracy": 0.853,
+    "majorityBaselineAccuracy": 0.805,
+    "confusion_actual_x_predicted": {
+      "early": {
+        "early": 403,
+        "ontime": 240,
+        "late": 1
+      },
+      "ontime": {
+        "early": 272,
+        "ontime": 5454,
+        "late": 323
+      },
+      "late": {
+        "early": 1,
+        "ontime": 268,
+        "late": 553
+      }
+    },
+    "byDay": [
+      {
+        "day": 1,
+        "n": 418,
+        "accuracy": 0.656,
+        "majority": 0.713
+      },
+      {
+        "day": 2,
+        "n": 544,
+        "accuracy": 0.844,
+        "majority": 0.818
+      },
+      {
+        "day": 3,
+        "n": 547,
+        "accuracy": 0.876,
+        "majority": 0.823
+      },
+      {
+        "day": 4,
+        "n": 547,
+        "accuracy": 0.909,
+        "majority": 0.797
+      },
+      {
+        "day": 5,
+        "n": 545,
+        "accuracy": 0.886,
+        "majority": 0.835
+      },
+      {
+        "day": 6,
+        "n": 546,
+        "accuracy": 0.749,
+        "majority": 0.707
+      },
+      {
+        "day": 7,
+        "n": 545,
+        "accuracy": 0.738,
+        "majority": 0.708
+      },
+      {
+        "day": 8,
+        "n": 547,
+        "accuracy": 0.898,
+        "majority": 0.817
+      },
+      {
+        "day": 9,
+        "n": 546,
+        "accuracy": 0.901,
+        "majority": 0.828
+      },
+      {
+        "day": 10,
+        "n": 545,
+        "accuracy": 0.89,
+        "majority": 0.844
+      },
+      {
+        "day": 11,
+        "n": 547,
+        "accuracy": 0.916,
+        "majority": 0.885
+      },
+      {
+        "day": 12,
+        "n": 545,
+        "accuracy": 0.881,
+        "majority": 0.855
+      },
+      {
+        "day": 13,
+        "n": 546,
+        "accuracy": 0.883,
+        "majority": 0.815
+      },
+      {
+        "day": 14,
+        "n": 547,
+        "accuracy": 0.87,
+        "majority": 0.803
+      }
+    ]
+  },
+  "eta": {
+    "all": {
+      "nominal_2min_per_stop": {
+        "n": 195918,
+        "maeSec": 166.6,
+        "rmseSec": 262.1,
+        "biasSec": -46.8
+      },
+      "history_only": {
+        "n": 195918,
+        "maeSec": 119.4,
+        "rmseSec": 185.4,
+        "biasSec": -26.1
+      },
+      "history_live": {
+        "n": 195918,
+        "maeSec": 117.1,
+        "rmseSec": 174.3,
+        "biasSec": -13.3
+      },
+      "full_ours": {
+        "n": 195918,
+        "maeSec": 89,
+        "rmseSec": 148.2,
+        "biasSec": 13.3
+      }
+    },
+    "rushHourThroughConstruction": {
+      "nominal_2min_per_stop": {
+        "n": 17375,
+        "maeSec": 560.3,
+        "rmseSec": 666.9,
+        "biasSec": -556.5
+      },
+      "history_only": {
+        "n": 17375,
+        "maeSec": 286.8,
+        "rmseSec": 401.5,
+        "biasSec": -121.9
+      },
+      "history_live": {
+        "n": 17375,
+        "maeSec": 251,
+        "rmseSec": 337.9,
+        "biasSec": -91.8
+      },
+      "full_ours": {
+        "n": 17375,
+        "maeSec": 188.7,
+        "rmseSec": 267.1,
+        "biasSec": -30.2
+      }
+    },
+    "byHorizon": {
+      "3_stops": {
+        "nominal_2min_per_stop": {
+          "n": 74436,
+          "maeSec": 79.9,
+          "rmseSec": 111.9,
+          "biasSec": 16.2
+        },
+        "history_only": {
+          "n": 74436,
+          "maeSec": 48.6,
+          "rmseSec": 71.7,
+          "biasSec": -11.8
+        },
+        "history_live": {
+          "n": 74436,
+          "maeSec": 47.3,
+          "rmseSec": 64.3,
+          "biasSec": -5.9
+        },
+        "full_ours": {
+          "n": 74436,
+          "maeSec": 37.7,
+          "rmseSec": 53,
+          "biasSec": 3
+        }
+      },
+      "8_stops": {
+        "nominal_2min_per_stop": {
+          "n": 66436,
+          "maeSec": 167.2,
+          "rmseSec": 242.5,
+          "biasSec": -54.8
+        },
+        "history_only": {
+          "n": 66436,
+          "maeSec": 118.7,
+          "rmseSec": 165.1,
+          "biasSec": -28.9
+        },
+        "history_live": {
+          "n": 66436,
+          "maeSec": 115.7,
+          "rmseSec": 151.6,
+          "biasSec": -15.1
+        },
+        "full_ours": {
+          "n": 66436,
+          "maeSec": 85.3,
+          "rmseSec": 123.7,
+          "biasSec": 10.8
+        }
+      },
+      "15_stops": {
+        "nominal_2min_per_stop": {
+          "n": 55046,
+          "maeSec": 282.9,
+          "rmseSec": 395.6,
+          "biasSec": -122.5
+        },
+        "history_only": {
+          "n": 55046,
+          "maeSec": 215.9,
+          "rmseSec": 287.1,
+          "biasSec": -42.1
+        },
+        "history_live": {
+          "n": 55046,
+          "maeSec": 213.2,
+          "rmseSec": 273.5,
+          "biasSec": -21.3
+        },
+        "full_ours": {
+          "n": 55046,
+          "maeSec": 162.9,
+          "rmseSec": 236.4,
+          "biasSec": 30.2
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+# secrets
+.env
+.env.*
+!.env.example
+.dev.vars
+
+# deps / build
+node_modules/
+dist/
+.expo/
+.wrangler/
+*.apk
+*.aab

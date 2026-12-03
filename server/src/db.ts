@@ -1,0 +1,119 @@
+import type { Stop } from './api-types';
+import { emptyModel, type NBModel } from './core/model';
+import { emptyProfile, type Profile } from './core/profile';
+import { emptyRouteState, type RouteState } from './core/types';
+import type { Env } from './env';
+
+export interface RouteRow {
+  id: string;
+  region_id: string;
+  provider: string;
+  provider_route_id: string;
+  route_no: string;
+  start_stop: string | null;
+  end_stop: string | null;
+  first_time: string | null;
+  last_time: string | null;
+  interval_min: number | null;
+  turn_ord: number | null;
+  active: number;
+}
+
+export async function getRoutes(env: Env, activeOnly = true): Promise<RouteRow[]> {
+  const q = activeOnly ? 'SELECT * FROM routes WHERE active = 1 ORDER BY region_id, route_no' : 'SELECT * FROM routes ORDER BY region_id, route_no';
+  return (await env.DB.prepare(q).all<RouteRow>()).results;
+}
+
+export async function getRoute(env: Env, id: string): Promise<RouteRow | null> {
+  return env.DB.prepare('SELECT * FROM routes WHERE id = ?').bind(id).first<RouteRow>();
+}
+
+// stops rarely change: cache per isolate for 10 minutes
+const stopCache = new Map<string, { at: number; stops: Stop[] }>();
+
+export async function getStops(env: Env, routeId: string): Promise<Stop[]> {
+  const hit = stopCache.get(routeId);
+  if (hit && Date.now() - hit.at < 10 * 60_000) return hit.stops;
+  const rows = (
+    await env.DB.prepare('SELECT ord, stop_id, name, ars_id, lat, lng FROM route_stops WHERE route_id = ? ORDER BY ord')
+      .bind(routeId)
+      .all<{ ord: number; stop_id: string; name: string; ars_id: string | null; lat: number; lng: number }>()
+  ).results;
+  const stops: Stop[] = rows.map((r) => ({ id: r.stop_id, ord: r.ord, name: r.name, arsId: r.ars_id ?? undefined, lat: r.lat, lng: r.lng }));
+  stopCache.set(routeId, { at: Date.now(), stops });
+  return stops;
+}
+
+export function invalidateStops(routeId: string) {
+  stopCache.delete(routeId);
+}
+
+export function segDistances(stops: Stop[]): number[] {
+  const d = [0];
+  for (let i = 0; i < stops.length - 1; i++) {
+    const a = stops[i];
+    const b = stops[i + 1];
+    const dy = (a.lat - b.lat) * 111_000;
+    const dx = (a.lng - b.lng) * 111_000 * Math.cos((a.lat * Math.PI) / 180);
+    d[a.ord] = Math.sqrt(dx * dx + dy * dy);
+  }
+  return d;
+}
+
+export async function getBlobs(env: Env, keys: string[]): Promise<Map<string, any>> {
+  const out = new Map<string, any>();
+  if (!keys.length) return out;
+  const ph = keys.map(() => '?').join(',');
+  const rows = (await env.DB.prepare(`SELECT key, json FROM blobs WHERE key IN (${ph})`).bind(...keys).all<{ key: string; json: string }>()).results;
+  for (const r of rows) out.set(r.key, JSON.parse(r.json));
+  return out;
+}
+
+export const putBlob = (env: Env, key: string, value: unknown, now: number) =>
+  env.DB.prepare('INSERT INTO blobs (key, json, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET json = excluded.json, updated_at = excluded.updated_at').bind(
+    key,
+    JSON.stringify(value),
+    now,
+  );
+
+export async function getStates(env: Env, routeIds: string[]): Promise<Map<string, RouteState>> {
+  const out = new Map<string, RouteState>();
+  if (!routeIds.length) return out;
+  const ph = routeIds.map(() => '?').join(',');
+  const rows = (await env.DB.prepare(`SELECT route_id, json FROM route_state WHERE route_id IN (${ph})`).bind(...routeIds).all<{ route_id: string; json: string }>()).results;
+  for (const r of rows) out.set(r.route_id, JSON.parse(r.json));
+  for (const id of routeIds) if (!out.has(id)) out.set(id, emptyRouteState());
+  return out;
+}
+
+export const putState = (env: Env, routeId: string, s: RouteState, now: number) =>
+  env.DB.prepare('INSERT INTO route_state (route_id, json, updated_at) VALUES (?, ?, ?) ON CONFLICT(route_id) DO UPDATE SET json = excluded.json, updated_at = excluded.updated_at').bind(
+    routeId,
+    JSON.stringify(s),
+    now,
+  );
+
+export interface RouteContext {
+  route: RouteRow;
+  stops: Stop[];
+  state: RouteState;
+  profile: Profile;
+  model: NBModel;
+}
+
+export async function loadRouteContext(env: Env, routeId: string): Promise<RouteContext | null> {
+  const route = await getRoute(env, routeId);
+  if (!route) return null;
+  const [stops, states, blobs] = await Promise.all([
+    getStops(env, routeId),
+    getStates(env, [routeId]),
+    getBlobs(env, [`profile:${routeId}`, `model:${routeId}`]),
+  ]);
+  return {
+    route,
+    stops,
+    state: states.get(routeId)!,
+    profile: blobs.get(`profile:${routeId}`) ?? emptyProfile(),
+    model: blobs.get(`model:${routeId}`) ?? emptyModel(),
+  };
+}
