@@ -19,8 +19,7 @@
     {
       "binding": "DB",
       "database_name": "bustracker",
-      // replaced by `wrangler d1 create bustracker` output before the first remote deploy
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "54547cd5-f357-442f-b5df-1944df946adc",
       "migrations_dir": "migrations"
     }
   ],
