@@ -86,7 +86,7 @@ export default function StopsScreen() {
               style={({ pressed }) => [styles.row, { backgroundColor: pressed ? c.border : c.card, borderBottomColor: c.border }]}>
               <View style={{ flex: 1 }}>
                 <Text style={{ color: c.text, fontSize: 16, fontWeight: '600' }}>{item.name}</Text>
-                {item.arsId && <Text style={{ color: c.sub, fontSize: 12 }}>{item.arsId}</Text>}
+                <StopSubline arsId={item.arsId} direction={item.direction} />
               </View>
               <Star on onPress={() => fav.toggleStop(item)} />
             </Pressable>
@@ -105,10 +105,8 @@ export default function StopsScreen() {
               onPress={() => open(item.id, item.name)}
               style={({ pressed }) => [styles.row, { backgroundColor: pressed ? c.border : c.card, borderBottomColor: c.border }]}>
               <View style={{ flex: 1 }}>
-                <Text style={{ color: c.text, fontSize: 16, fontWeight: '600' }}>
-                  {item.name}
-                  {item.arsId ? <Text style={{ color: c.sub, fontSize: 12, fontWeight: '400' }}>  {item.arsId}</Text> : null}
-                </Text>
+                <Text style={{ color: c.text, fontSize: 16, fontWeight: '600' }}>{item.name}</Text>
+                <StopSubline arsId={item.arsId} direction={item.direction} />
                 <View style={styles.routes}>
                   {item.routes.map((r) => (
                     <View key={`${r.routeId}-${r.ord}`} style={[styles.routeTag, { borderColor: c.accent }]}>
@@ -119,13 +117,28 @@ export default function StopsScreen() {
               </View>
               <Star
                 on={fav.isStopFav(item.id)}
-                onPress={() => fav.toggleStop({ id: item.id, name: item.name, arsId: item.arsId })}
+                onPress={() =>
+                  fav.toggleStop({ id: item.id, name: item.name, arsId: item.arsId, direction: item.direction })
+                }
               />
             </Pressable>
           )}
         />
       )}
     </View>
+  );
+}
+
+/** "12345 · ○○ 방면": the direction tells apart same-name stops on opposite sides of the road */
+function StopSubline({ arsId, direction }: { arsId?: string; direction?: string }) {
+  const c = useColors();
+  if (!arsId && !direction) return null;
+  return (
+    <Text style={{ color: c.sub, fontSize: 13, marginTop: 2 }}>
+      {direction ? <Text style={{ color: c.text, fontWeight: '600' }}>{direction} 방면</Text> : null}
+      {arsId && direction ? ' · ' : ''}
+      {arsId}
+    </Text>
   );
 }
 

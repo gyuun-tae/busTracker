@@ -155,27 +155,49 @@ export async function searchStops(env: Env, q: string): Promise<StopSearchResult
   if (!term) return [];
   const rows = (
     await env.DB.prepare(
-      `SELECT s.stop_id, s.name, s.ars_id, s.lat, s.lng, s.ord, s.route_id, r.route_no
+      `SELECT s.stop_id, s.name, s.ars_id, s.lat, s.lng, s.ord, s.route_id, r.route_no, n.name AS next_name
        FROM route_stops s JOIN routes r ON r.id = s.route_id
+       LEFT JOIN route_stops n ON n.route_id = s.route_id AND n.ord = s.ord + 1
        WHERE r.active = 1 AND (s.name LIKE ? OR s.ars_id = ?) ORDER BY s.name LIMIT 300`,
     )
       .bind(`%${term}%`, term)
-      .all<{ stop_id: string; name: string; ars_id: string | null; lat: number; lng: number; ord: number; route_id: string; route_no: string }>()
+      .all<StopRouteRow & { stop_id: string; route_no: string }>()
   ).results;
-  const out = new Map<string, StopSearchResult>();
-  for (const r of rows) {
-    const e = out.get(r.stop_id) ?? { id: r.stop_id, name: r.name, arsId: r.ars_id ?? undefined, lat: r.lat, lng: r.lng, routes: [] };
-    e.routes.push({ routeId: r.route_id, routeNo: r.route_no, ord: r.ord });
-    out.set(r.stop_id, e);
-  }
-  return [...out.values()].slice(0, 50);
+  const groups = new Map<string, typeof rows>();
+  for (const r of rows) groups.set(r.stop_id, [...(groups.get(r.stop_id) ?? []), r]);
+  return [...groups.values()].slice(0, 50).map((g) => {
+    const r = g[0];
+    return {
+      id: r.stop_id,
+      name: r.name,
+      arsId: r.ars_id ?? undefined,
+      direction: directionOf(g),
+      lat: r.lat,
+      lng: r.lng,
+      routes: g.map((x) => ({ routeId: x.route_id, routeNo: x.route_no, ord: x.ord })),
+    };
+  });
+}
+
+type StopRouteRow = { route_id: string; ord: number; name: string; ars_id: string | null; lat: number; lng: number; next_name: string | null };
+
+/** the next stop most routes go to from this stop; "○○ 방면" in Korean bus apps */
+function directionOf(rows: StopRouteRow[]): string | undefined {
+  const votes = new Map<string, number>();
+  for (const r of rows) if (r.next_name && r.next_name !== r.name) votes.set(r.next_name, (votes.get(r.next_name) ?? 0) + 1);
+  return [...votes].sort((a, b) => b[1] - a[1])[0]?.[0];
 }
 
 export async function stopArrivals(env: Env, stopId: string, now = Date.now()): Promise<StopArrivals | null> {
   const rows = (
-    await env.DB.prepare('SELECT s.route_id, s.ord, s.name, s.ars_id, s.lat, s.lng FROM route_stops s JOIN routes r ON r.id = s.route_id WHERE r.active = 1 AND s.stop_id = ?')
+    await env.DB.prepare(
+      `SELECT s.route_id, s.ord, s.name, s.ars_id, s.lat, s.lng, n.name AS next_name
+       FROM route_stops s JOIN routes r ON r.id = s.route_id
+       LEFT JOIN route_stops n ON n.route_id = s.route_id AND n.ord = s.ord + 1
+       WHERE r.active = 1 AND s.stop_id = ?`,
+    )
       .bind(stopId)
-      .all<{ route_id: string; ord: number; name: string; ars_id: string | null; lat: number; lng: number }>()
+      .all<StopRouteRow>()
   ).results;
   if (!rows.length) return null;
   const arrivals: Arrival[] = [];
@@ -209,7 +231,7 @@ export async function stopArrivals(env: Env, stopId: string, now = Date.now()): 
   }
   const s = rows[0];
   return {
-    stop: { id: stopId, name: s.name, arsId: s.ars_id ?? undefined, lat: s.lat, lng: s.lng },
+    stop: { id: stopId, name: s.name, arsId: s.ars_id ?? undefined, direction: directionOf(rows), lat: s.lat, lng: s.lng },
     updatedAt: new Date(now).toISOString(),
     arrivals: arrivals.sort((a, b) => a.etaSec - b.etaSec),
   };

@@ -35,7 +35,7 @@ export default function StopArrivalsScreen() {
           <View style={{ paddingHorizontal: 8 }}>
             <Star
               on={fav.isStopFav(id)}
-              onPress={() => fav.toggleStop({ id, name: stopName, arsId: stop?.arsId })}
+              onPress={() => fav.toggleStop({ id, name: stopName, arsId: stop?.arsId, direction: stop?.direction })}
             />
           </View>
         ),
@@ -57,6 +57,9 @@ export default function StopArrivalsScreen() {
       {header}
       <View style={[styles.top, { backgroundColor: c.card, borderBottomColor: c.border }]}>
         <Text style={{ color: c.text, fontSize: 18, fontWeight: '800' }}>{stopName}</Text>
+        {stop?.direction ? (
+          <Text style={{ color: c.text, fontSize: 14, fontWeight: '600' }}>{stop.direction} 방면</Text>
+        ) : null}
         <Text style={{ color: c.sub, fontSize: 12 }}>
           {stop?.arsId ? `${stop.arsId} · ` : ''}
           {timeText(arr.data.updatedAt)} 기준 · 15초마다 갱신{arr.error ? ' · ⚠️ 갱신 실패' : ''}

@@ -128,7 +128,7 @@ export interface Arrival {
 }
 
 export interface StopArrivals {
-  stop: { id: string; name: string; arsId?: string; lat: number; lng: number };
+  stop: { id: string; name: string; arsId?: string; direction?: string; lat: number; lng: number };
   updatedAt: string;
   arrivals: Arrival[];  // sorted by etaSec
 }
@@ -137,6 +137,8 @@ export interface StopSearchResult {
   id: string;
   name: string;
   arsId?: string;
+  /** next stop buses head to from here ("○○ 방면"): tells apart same-name stops on opposite sides of the road */
+  direction?: string;
   lat: number;
   lng: number;
   routes: { routeId: string; routeNo: string; ord: number }[];

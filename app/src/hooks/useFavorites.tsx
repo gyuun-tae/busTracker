@@ -7,6 +7,8 @@ export interface FavoriteStop {
   id: string;
   name: string;
   arsId?: string;
+  /** next stop name ("○○ 방면") */
+  direction?: string;
 }
 
 interface Stored {
