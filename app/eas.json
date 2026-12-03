@@ -13,12 +13,12 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://bustracker.YOUR-ACCOUNT.workers.dev"
+        "EXPO_PUBLIC_API_URL": "https://bustracker.bustracker-server.workers.dev"
       }
     },
     "production": {
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://bustracker.YOUR-ACCOUNT.workers.dev"
+        "EXPO_PUBLIC_API_URL": "https://bustracker.bustracker-server.workers.dev"
       }
     }
   },

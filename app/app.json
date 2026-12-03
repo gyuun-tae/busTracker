@@ -37,6 +37,17 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "a3aee0de-ca8a-4c18-9ac9-8eec814d43e1"
+      }
+    },
+    "owner": "yuntaeguk"
   }
 }

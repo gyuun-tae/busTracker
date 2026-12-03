@@ -4,6 +4,8 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
+  "workers_dev": true,
+  "preview_urls": false,
   // the PWA (expo web export) is served by this same Worker -> one URL, no CORS, API key stays on the server
   "assets": {
     "directory": "../app/dist",
