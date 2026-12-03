@@ -11,6 +11,7 @@ import type { TripRecord } from './core/types';
 import { getBlobs, getRoutes, getStates, getStops, invalidateStops, putBlob, putState, segDistances, type RouteRow } from './db';
 import type { Env } from './env';
 import { getProvider } from './providers';
+import { routeNoMatchRank } from './providers/http';
 
 function usageCounter(env: Env, now: number) {
   const counts = new Map<string, number>();
@@ -64,8 +65,11 @@ export async function runCollector(env: Env, now = Date.now()): Promise<{ polled
   const fails: Record<string, number> = (await getBlobs(env, [failKey])).get(failKey) ?? {};
   const extra: D1PreparedStatement[] = [];
   for (const region of REGIONS) {
-    const have = new Set(routes.filter((r) => r.region_id === region.id).map((r) => r.route_no));
-    const missing = region.trackedRouteNos.find((no) => !have.has(no) && now - (fails[`${region.id}:${no}`] ?? 0) > 3600_000);
+    // providers may store a configured number differently ('788' -> '마을788', '7' -> '07'), so match loosely
+    const have = routes.filter((r) => r.region_id === region.id).map((r) => r.route_no);
+    const missing = region.trackedRouteNos.find(
+      (no) => !have.some((h) => routeNoMatchRank(no, h) >= 0) && now - (fails[`${region.id}:${no}`] ?? 0) > 3600_000,
+    );
     if (missing) {
       const k = `${region.id}:${missing}`;
       try {
