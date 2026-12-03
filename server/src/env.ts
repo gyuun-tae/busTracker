@@ -2,6 +2,8 @@ import type { BaselineMode, ProviderName } from './config';
 
 export interface Env {
   DB: D1Database;
+  /** the exported PWA (app/dist) */
+  ASSETS?: Fetcher;
   /** data.go.kr Decoding key (secret) */
   DATA_GO_KR_KEY?: string;
   /** bearer token for /api/admin/* (secret) */

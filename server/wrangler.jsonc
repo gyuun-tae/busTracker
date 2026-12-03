@@ -4,6 +4,15 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
+  // the PWA (expo web export) is served by this same Worker -> one URL, no CORS, API key stays on the server
+  "assets": {
+    "directory": "../app/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // "/__scheduled" lets `wrangler dev --test-scheduled` reach the cron handler locally
+    // dynamic app routes are mapped to their pre-rendered page in src/index.ts (avoids hydration mismatches)
+    "run_worker_first": ["/api/*", "/__scheduled", "/route/*", "/stop/*"]
+  },
   // collector: every minute (KST quiet hours are skipped in code)
   "triggers": { "crons": ["* * * * *"] },
   "d1_databases": [

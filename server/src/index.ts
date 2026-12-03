@@ -22,10 +22,39 @@ function isAdmin(req: Request, env: Env) {
   return !!env.ADMIN_TOKEN && req.headers.get('authorization') === `Bearer ${env.ADMIN_TOKEN}`;
 }
 
+/** serve the pre-rendered HTML of a dynamic app route (expo static export names them route/[id].html etc.) */
+async function appPage(req: Request, env: Env, parts: string[]): Promise<Response> {
+  if (!env.ASSETS) return notFound();
+  const url = new URL(req.url);
+  const looksLikeFile = /\.[a-z0-9]+$/i.test(url.pathname);
+  if (looksLikeFile) return env.ASSETS.fetch(req);
+  let page = '/index';
+  if (parts[0] === 'route' && parts.length === 2) page = '/route/[id]';
+  else if (parts[0] === 'route' && parts[2] === 'stats') page = '/route/[id]/stats';
+  else if (parts[0] === 'stop' && parts.length === 2) page = '/stop/[id]';
+  // the asset server canonicalises "/stop/[id].html" <-> "/stop/[id]" with redirects; follow them internally so
+  // the browser keeps its own URL (/stop/<real id>) and never sees a redirect loop
+  let target = new URL(page + '.html', url.origin);
+  for (let hop = 0; hop < 3; hop++) {
+    // no conditional headers: the ETag belongs to the shared template page, not to this URL
+    const res = await env.ASSETS.fetch(new Request(target, { method: 'GET', redirect: 'manual' }));
+    const loc = res.status >= 300 && res.status < 400 ? res.headers.get('location') : null;
+    if (!loc) {
+      const headers = new Headers(res.headers);
+      headers.delete('etag');
+      headers.set('cache-control', 'no-cache');
+      return new Response(res.body, { status: res.status, headers });
+    }
+    target = new URL(loc, target);
+  }
+  return notFound();
+}
+
 async function handle(req: Request, env: Env): Promise<Response> {
   const url = new URL(req.url);
   const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
   if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
+  if (parts[0] === 'route' || parts[0] === 'stop') return appPage(req, env, parts);
   if (parts[0] !== 'api') return notFound();
   const [, a, b, c] = parts;
 
