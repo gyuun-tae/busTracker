@@ -9,6 +9,8 @@ export type ToMap =
       key: string;
       stops: { ord: number; name: string; lat: number; lng: number }[];
       turnOrd?: number;
+      /** stop to start zoomed in on (the stop the user came from) */
+      focusOrd?: number;
       dark: boolean;
     }
   | {
@@ -32,6 +34,7 @@ export interface BusMapProps {
   routeKey: string;
   stops: Stop[];
   turnOrd?: number;
+  focusOrd?: number;
   buses: LiveBus[];
   congested: CongestedSegment[];
   selected: string | null;
@@ -46,6 +49,7 @@ export function routeMessage(p: BusMapProps): ToMap {
     key: p.routeKey,
     stops: p.stops.map((s) => ({ ord: s.ord, name: s.name, lat: s.lat, lng: s.lng })),
     turnOrd: p.turnOrd,
+    focusOrd: p.focusOrd,
     dark: p.dark,
   };
 }

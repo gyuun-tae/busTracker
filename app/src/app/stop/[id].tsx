@@ -78,7 +78,13 @@ export default function StopArrivalsScreen() {
           const diff = Math.round((a.nominalEtaSec - a.etaSec) / 60);
           return (
             <Pressable
-              onPress={() => router.push({ pathname: '/route/[id]', params: { id: a.routeId } })}
+              onPress={() =>
+                router.push({
+                  pathname: '/route/[id]',
+                  // open the 노선도 at this stop (its position on that route = where the bus is + stops to go)
+                  params: { id: a.routeId, stopOrd: String(a.busOrd + a.stopsAway) },
+                })
+              }
               style={({ pressed }) => [styles.row, { backgroundColor: pressed ? c.border : c.card, borderBottomColor: c.border }]}>
               <View style={{ flex: 1, gap: 4 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

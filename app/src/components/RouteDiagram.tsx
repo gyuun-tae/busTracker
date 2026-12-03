@@ -17,12 +17,14 @@ interface Props {
   selected: string | null;
   /** seconds per stop used to place a bus between two stops */
   segSec: number;
+  /** stop the user came from: highlighted and scrolled into view first */
+  focusOrd?: number;
   onBusPress: (vehicleNo: string) => void;
   onStopPress: (stop: Stop) => void;
 }
 
 /** Vertical 노선도 like Korean bus apps: line + stops, buses placed at their ord. */
-export function RouteDiagram({ stops, turnOrd, buses, congested, selected, segSec, onBusPress, onStopPress }: Props) {
+export function RouteDiagram({ stops, turnOrd, buses, congested, selected, segSec, focusOrd, onBusPress, onStopPress }: Props) {
   const c = useColors();
   const scroll = useRef<ScrollViewInstance>(null);
   const scrolled = useRef(false);
@@ -47,13 +49,21 @@ export function RouteDiagram({ stops, turnOrd, buses, congested, selected, segSe
       });
   }, [buses, segSec]);
 
-  // auto-scroll to the first bus once
+  // auto-scroll once: to the stop the user came from (a few rows of approaching buses above it), else to the first bus
   useEffect(() => {
-    if (scrolled.current || placed.length === 0) return;
+    if (scrolled.current) return;
+    let y: number;
+    if (focusOrd) {
+      const idx = stops.findIndex((s) => s.ord === focusOrd);
+      if (idx < 0) return;
+      y = idx * ROW_H - ROW_H * 5;
+    } else {
+      if (placed.length === 0) return;
+      y = Math.min(...placed.map((p) => p.y)) - 140;
+    }
     scrolled.current = true;
-    const first = Math.min(...placed.map((p) => p.y));
-    setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, first - 140), animated: true }), 50);
-  }, [placed]);
+    setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, y), animated: false }), 50);
+  }, [placed, focusOrd, stops]);
 
   const lineStyle = (color: string | undefined) =>
     color ? { backgroundColor: color, width: 8, left: LINE_X - 4 } : { backgroundColor: c.line, width: 4, left: LINE_X - 2 };
@@ -63,11 +73,16 @@ export function RouteDiagram({ stops, turnOrd, buses, congested, selected, segSe
       <View style={{ height: stops.length * ROW_H }}>
         {stops.map((s, i) => {
           const isTurn = turnOrd === s.ord;
+          const isFocus = focusOrd === s.ord;
           return (
             <Pressable
               key={`${s.ord}-${s.id}`}
               onPress={() => onStopPress(s)}
-              style={({ pressed }) => [styles.row, pressed && { backgroundColor: c.border }]}>
+              style={({ pressed }) => [
+                styles.row,
+                isFocus && styles.focusRow,
+                pressed && { backgroundColor: c.border },
+              ]}>
               {i > 0 && <View style={[styles.lineTop, lineStyle(segColor.get(stops[i - 1].ord))]} />}
               <View style={[styles.lineBottom, lineStyle(segColor.get(s.ord))]} />
               <View
@@ -84,6 +99,11 @@ export function RouteDiagram({ stops, turnOrd, buses, congested, selected, segSe
                   {isTurn && (
                     <View style={styles.turnBadge}>
                       <Text style={{ color: '#713F12', fontSize: 11, fontWeight: '700' }}>회차</Text>
+                    </View>
+                  )}
+                  {isFocus && (
+                    <View style={styles.focusBadge}>
+                      <Text style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>내 정류장</Text>
                     </View>
                   )}
                 </View>
@@ -153,6 +173,8 @@ const styles = StyleSheet.create({
   },
   stopText: { position: 'absolute', left: LINE_X + 20, right: 12, top: 0, bottom: 0, justifyContent: 'center' },
   turnBadge: { backgroundColor: '#FDE68A', borderRadius: 6, paddingHorizontal: 5, paddingVertical: 1 },
+  focusRow: { backgroundColor: 'rgba(249,115,22,0.18)' },
+  focusBadge: { backgroundColor: '#F97316', borderRadius: 6, paddingHorizontal: 5, paddingVertical: 1 },
   busDot: {
     position: 'absolute',
     width: 16,

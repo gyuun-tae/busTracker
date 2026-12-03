@@ -15,11 +15,13 @@ import { LabelColors, useColors } from '@/theme';
 type Mode = 'map' | 'diagram';
 
 export default function RouteDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, stopOrd } = useLocalSearchParams<{ id: string; stopOrd?: string }>();
+  // opened from a stop's arrivals: start on the 노선도 at that stop (the map also starts zoomed on it)
+  const focusOrd = stopOrd ? Number(stopOrd) || undefined : undefined;
   const c = useColors();
   const router = useRouter();
   const fav = useFavorites();
-  const [mode, setMode] = useState<Mode>('map');
+  const [mode, setMode] = useState<Mode>(focusOrd ? 'diagram' : 'map');
   const [selected, setSelected] = useState<string | null>(null);
   const [nominalMin, setNominalMin] = useState(2);
 
@@ -105,6 +107,7 @@ export default function RouteDetailScreen() {
             routeKey={route.id}
             stops={route.stops}
             turnOrd={route.turnOrd}
+            focusOrd={focusOrd}
             buses={buses}
             congested={congested}
             selected={selected}
@@ -120,6 +123,7 @@ export default function RouteDetailScreen() {
             congested={congested}
             selected={selected}
             segSec={nominalMin * 60}
+            focusOrd={focusOrd}
             onBusPress={setSelected}
             onStopPress={(s) => router.push({ pathname: '/stop/[id]', params: { id: s.id, name: s.name } })}
           />

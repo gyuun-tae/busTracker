@@ -24,11 +24,11 @@ export default function BusMap(props: BusMapProps) {
     ref.current?.injectJavaScript(`window.__busmap && window.__busmap(${JSON.stringify(msg)}); true;`);
   };
 
-  const { routeKey, stops, turnOrd, dark, buses, congested, selected } = props;
+  const { routeKey, stops, turnOrd, focusOrd, dark, buses, congested, selected } = props;
   useEffect(() => {
     post(routeMessage(propsRef.current));
     post(liveMessage(propsRef.current));
-  }, [routeKey, stops, turnOrd, dark]);
+  }, [routeKey, stops, turnOrd, focusOrd, dark]);
   useEffect(() => {
     post(liveMessage(propsRef.current));
   }, [buses, congested, selected]);

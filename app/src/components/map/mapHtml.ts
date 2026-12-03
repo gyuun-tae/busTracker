@@ -28,6 +28,7 @@ export const MAP_HTML = `<!DOCTYPE html>
   .msg { position: absolute; z-index: 1000; left: 50%; top: 50%; transform: translate(-50%,-50%);
          font: 14px sans-serif; color: #374151; }
   .leaflet-tooltip.stop-tip { font-size: 12px; padding: 2px 6px; }
+  .leaflet-tooltip.focus-tip { font-size: 13px; font-weight: 700; color: #9A3412; border-color: #F97316; }
 </style>
 </head>
 <body>
@@ -82,10 +83,19 @@ export const MAP_HTML = `<!DOCTYPE html>
         .bindTooltip(s.ord + '. ' + s.name + (turn ? ' (회차)' : ''), { className: 'stop-tip', direction: 'top', offset: [0, -4] })
         .addTo(stopLayer);
     });
-    if (m.key !== routeKey && latlngs.length) {
-      map.fitBounds(L.latLngBounds(latlngs), { padding: [28, 28] });
+    // the stop the user came from: a ring with its name always shown
+    var focus = m.focusOrd ? stopsByOrd[m.focusOrd] : null;
+    if (focus) {
+      L.circleMarker([focus.lat, focus.lng], { radius: 11, color: '#F97316', weight: 4, fillColor: '#fff', fillOpacity: .9 })
+        .bindTooltip(focus.name, { permanent: true, direction: 'top', offset: [0, -10], className: 'stop-tip focus-tip' })
+        .addTo(stopLayer);
     }
-    routeKey = m.key;
+    var viewKey = m.key + '|' + (m.focusOrd || '');
+    if (viewKey !== routeKey && latlngs.length) {
+      if (focus) map.setView([focus.lat, focus.lng], 16);
+      else map.fitBounds(L.latLngBounds(latlngs), { padding: [28, 28] });
+    }
+    routeKey = viewKey;
   }
 
   function segLatLngs(fromOrd, toOrd) {
