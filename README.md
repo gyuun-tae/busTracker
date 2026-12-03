@@ -51,7 +51,19 @@ cd server; npm test; npm run simulate
 4. `npm run db:migrate:remote`
 5. 비밀값: `npx wrangler secret put DATA_GO_KR_KEY`, `npx wrangler secret put ADMIN_TOKEN`
 6. 웹 빌드 후 배포: `cd ..\app; $env:EXPO_PUBLIC_API_URL="same-origin"; npx expo export -p web; cd ..\server; npm run deploy`
-7. Android APK: `app/eas.json`의 `EXPO_PUBLIC_API_URL`을 workers.dev 주소로 바꾸고 `npx eas-cli build -p android --profile preview`
+7. Android APK: `app/eas.json`의 `EXPO_PUBLIC_API_URL`을 workers.dev 주소로 바꾸고 아래 "APK 다시 빌드" 참고
+
+### APK 다시 빌드
+
+앱 화면을 바꾼 뒤 안드로이드에 반영하려면 APK를 새로 빌드해야 한다 (iPhone PWA는 `wrangler deploy`만으로 바로 반영).
+EAS 프로젝트(`@yuntaeguk/bustracker`)와 서명 키는 Expo 서버에 저장돼 있어 명령 한 줄이면 된다.
+
+```powershell
+cd app; npm run build:apk
+```
+
+빌드는 Expo 서버에서 10~15분 걸리고, 끝나면 https://expo.dev/accounts/yuntaeguk/projects/bustracker/builds 에 설치 링크가 뜬다.
+같은 서명 키로 빌드되므로 새 APK를 기존 앱 위에 그대로 설치(업데이트)할 수 있다.
 
 ## 노선·지역 추가
 
