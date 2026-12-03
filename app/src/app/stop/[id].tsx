@@ -3,17 +3,15 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 
 import { api, regionOfRoute } from '@/api/client';
-import type { Arrival } from '@/api/types';
-import { groupByRoute } from '@/arrivals';
-import { ErrorView, LabelChip, Legend, Loading, Star } from '@/components/ui';
-import { etaText, timeText } from '@/format';
+import { groupByRoute, type RouteGroup } from '@/arrivals';
+import { RouteArrivalRow } from '@/components/RouteArrivalRow';
+import { ErrorView, Legend, Loading, Star } from '@/components/ui';
+import { timeText } from '@/format';
 import { MAX_PINS, useFavorites } from '@/hooks/useFavorites';
 import { usePolling } from '@/hooks/usePolling';
 import { useColors } from '@/theme';
 
 const PIN = '#F97316';
-
-type Row = { kind: 'bus'; a: Arrival } | { kind: 'none'; routeId: string; routeNo: string };
 
 export default function StopArrivalsScreen() {
   const { id, name } = useLocalSearchParams<{ id: string; name?: string }>();
@@ -39,25 +37,15 @@ export default function StopArrivalsScreen() {
   }, [pinFull]);
 
   const pins = fav.pinsOf(id);
+  // one row per route (its buses merged), pinned routes first
   const sections = useMemo(() => {
     const groups = groupByRoute(arr.data?.arrivals ?? [], pins);
-    const pinnedRows: Row[] = groups
-      .filter((g) => g.pinned)
-      .flatMap((g) =>
-        g.arrivals.length
-          ? g.arrivals.map((a): Row => ({ kind: 'bus', a }))
-          : [{ kind: 'none', routeId: g.routeId, routeNo: g.routeNo } as Row],
-      );
-    // other routes: every bus, soonest first
-    const otherRows: Row[] = groups
-      .filter((g) => !g.pinned)
-      .flatMap((g) => g.arrivals)
-      .sort((x, y) => x.etaSec - y.etaSec)
-      .map((a) => ({ kind: 'bus', a }));
-    if (!pinnedRows.length) return [{ key: 'all', title: '', data: otherRows }];
+    const pinned = groups.filter((g) => g.pinned);
+    const others = groups.filter((g) => !g.pinned);
+    if (!pinned.length) return [{ key: 'all', title: '', data: others }];
     return [
-      { key: 'pinned', title: '📌 고정한 버스', data: pinnedRows },
-      { key: 'others', title: '다른 버스', data: otherRows },
+      { key: 'pinned', title: '📌 고정한 버스', data: pinned },
+      { key: 'others', title: '다른 버스', data: others },
     ];
   }, [arr.data, pins]);
 
@@ -89,41 +77,13 @@ export default function StopArrivalsScreen() {
   }
 
   const nm = nominalMin ?? 2;
-  const renderBus = (a: Arrival) => {
-    const diff = Math.round((a.nominalEtaSec - a.etaSec) / 60);
-    const pinned = fav.isPinned(id, a.routeId);
-    return (
-      <Pressable
-        onPress={() =>
-          router.push({
-            pathname: '/route/[id]',
-            // open the 노선도 at this stop (its position on that route = where the bus is + stops to go)
-            params: { id: a.routeId, stopOrd: String(a.busOrd + a.stopsAway) },
-          })
-        }
-        style={({ pressed }) => [styles.row, { backgroundColor: pressed ? c.border : c.card, borderBottomColor: c.border }]}>
-        <View style={{ flex: 1, gap: 4 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Text style={[styles.no, { color: pinned ? PIN : c.accent }]}>{a.routeNo}</Text>
-            <LabelChip info={a.punctuality} size="sm" />
-          </View>
-          <Text style={{ color: c.sub, fontSize: 13 }}>
-            {a.stopsAway}정류장 전 · {a.vehicleNo}
-          </Text>
-        </View>
-        <View style={{ alignItems: 'flex-end' }}>
-          <Text style={[styles.eta, { color: c.text }]}>{etaText(a.etaSec)}</Text>
-          <Text style={{ color: c.sub, fontSize: 12 }}>
-            기준 {Math.round(a.nominalEtaSec / 60)}분 ({a.stopsAway}정류장 × {nm}분)
-          </Text>
-          {Math.abs(diff) >= 1 && (
-            <Text style={{ color: c.sub, fontSize: 11 }}>
-              기준보다 {Math.abs(diff)}분 {diff > 0 ? '빠름' : '늦음'}
-            </Text>
-          )}
-        </View>
-      </Pressable>
-    );
+  const openRoute = (g: RouteGroup) => {
+    const a = g.arrivals[0];
+    router.push({
+      pathname: '/route/[id]',
+      // open the 노선도 at this stop (its position on that route = where the bus is + stops to go)
+      params: a ? { id: g.routeId, stopOrd: String(a.busOrd + a.stopsAway) } : { id: g.routeId },
+    });
   };
 
   return (
@@ -183,23 +143,14 @@ export default function StopArrivalsScreen() {
       </View>
       <SectionList
         sections={sections}
-        keyExtractor={(r) => (r.kind === 'bus' ? `${r.a.routeId}-${r.a.vehicleNo}` : `none-${r.routeId}`)}
+        keyExtractor={(g) => g.routeId}
         stickySectionHeadersEnabled={false}
         renderSectionHeader={({ section }) =>
           section.title ? (
             <Text style={[styles.section, { color: section.key === 'pinned' ? PIN : c.sub }]}>{section.title}</Text>
           ) : null
         }
-        renderItem={({ item }) =>
-          item.kind === 'bus' ? (
-            renderBus(item.a)
-          ) : (
-            <View style={[styles.row, { backgroundColor: c.card, borderBottomColor: c.border }]}>
-              <Text style={[styles.no, { color: PIN }]}>{item.routeNo}</Text>
-              <Text style={{ color: c.sub, marginLeft: 12 }}>지금 오는 버스 없음</Text>
-            </View>
-          )
-        }
+        renderItem={({ item }) => <RouteArrivalRow group={item} nominalMin={nm} onPress={() => openRoute(item)} />}
         ListEmptyComponent={<Text style={{ color: c.sub, padding: 24, textAlign: 'center' }}>도착 예정 버스가 없습니다</Text>}
       />
     </View>
@@ -211,13 +162,4 @@ const styles = StyleSheet.create({
   pinBar: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
   pinChip: { borderWidth: 1.5, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 4 },
   section: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, fontSize: 13, fontWeight: '800' },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  no: { fontSize: 20, fontWeight: '800' },
-  eta: { fontSize: 26, fontWeight: '800' },
 });
