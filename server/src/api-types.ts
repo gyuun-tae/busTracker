@@ -136,6 +136,8 @@ export interface Arrival {
 export interface StopArrivals {
   stop: { id: string; name: string; arsId?: string; direction?: string; lat: number; lng: number };
   updatedAt: string;
+  /** every tracked route that stops here (also those with no bus on the way right now) */
+  routes: { routeId: string; routeNo: string }[];
   arrivals: Arrival[];  // sorted by etaSec
 }
 

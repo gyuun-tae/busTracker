@@ -245,6 +245,9 @@ export async function stopArrivals(env: Env, stopId: string, now = Date.now()): 
   return {
     stop: { id: stopId, name: s.name, arsId: s.ars_id ?? undefined, direction: directionOf(rows), lat: s.lat, lng: s.lng },
     updatedAt: new Date(now).toISOString(),
+    routes: [...ctxs.values()]
+      .flatMap((ctx) => (ctx ? [{ routeId: ctx.route.id, routeNo: ctx.route.route_no }] : []))
+      .sort((a, b) => a.routeNo.localeCompare(b.routeNo, 'ko', { numeric: true })),
     arrivals: arrivals.sort((a, b) => a.etaSec - b.etaSec),
   };
 }

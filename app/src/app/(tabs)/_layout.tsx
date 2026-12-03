@@ -21,16 +21,17 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: '노선',
-          headerTitle: '광주버스 · 노선',
-          tabBarIcon: ({ color }) => <TabIcon glyph="🚌" color={color} />,
+          title: '정류장',
+          headerTitle: '광주버스 · 정류장',
+          tabBarIcon: ({ color }) => <TabIcon glyph="🚏" color={color} />,
         }}
       />
       <Tabs.Screen
-        name="stops"
+        name="routes"
         options={{
-          title: '정류장',
-          tabBarIcon: ({ color }) => <TabIcon glyph="🚏" color={color} />,
+          title: '노선',
+          headerTitle: '광주버스 · 노선',
+          tabBarIcon: ({ color }) => <TabIcon glyph="🚌" color={color} />,
         }}
       />
       <Tabs.Screen

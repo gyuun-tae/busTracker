@@ -454,6 +454,9 @@ function arrivals(stopRecId: string): StopArrivals {
   return {
     stop: { id: s.id, name: s.name, arsId: s.arsId, lat: s.lat, lng: s.lng },
     updatedAt: new Date(now).toISOString(),
+    routes: [...ROUTES.values()]
+      .filter((rec) => rec.detail.stops.some((st) => st.id === s.id))
+      .map((rec) => ({ routeId: rec.summary.id, routeNo: rec.summary.routeNo })),
     arrivals: list,
   };
 }
