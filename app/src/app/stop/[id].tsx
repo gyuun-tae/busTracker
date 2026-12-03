@@ -66,8 +66,8 @@ export default function StopArrivalsScreen() {
         </Text>
         <Legend compact />
         <Text style={{ color: c.sub, fontSize: 12, paddingBottom: 6 }}>
-          큰 숫자 = 실제 구간 소요시간과 이 버스의 속도를 반영한 예상 도착시간.{'\n'}
-          취소선 「기준」 = 일반 앱처럼 남은 정류장 × {nominalMin ?? 2}분으로 단순 계산한 값.
+          큰 숫자: 실제 구간 소요시간과 이 버스의 속도를 반영한 예상 도착시간{'\n'}
+          기준: 일반 버스 앱 방식, 남은 정류장 수 × {nominalMin ?? 2}분
         </Text>
       </View>
       <FlatList
@@ -91,12 +91,12 @@ export default function StopArrivalsScreen() {
               </View>
               <View style={{ alignItems: 'flex-end' }}>
                 <Text style={[styles.eta, { color: c.text }]}>{etaText(a.etaSec)}</Text>
-                <Text style={{ color: c.sub, fontSize: 12, textDecorationLine: 'line-through' }}>
-                  기준 {Math.round(a.nominalEtaSec / 60)}분
+                <Text style={{ color: c.sub, fontSize: 12 }}>
+                  기준 {Math.round(a.nominalEtaSec / 60)}분 ({a.stopsAway}정류장 × {nominalMin ?? 2}분)
                 </Text>
                 {Math.abs(diff) >= 1 && (
                   <Text style={{ color: c.sub, fontSize: 11 }}>
-                    기준보다 {Math.abs(diff)}분 {diff > 0 ? '빨리' : '늦게'}
+                    기준보다 {Math.abs(diff)}분 {diff > 0 ? '빠름' : '늦음'}
                   </Text>
                 )}
               </View>

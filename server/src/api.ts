@@ -60,9 +60,21 @@ function labelFor(env: Env, ctx: RouteContext, no: string, v: VehicleState, now:
   const feats = v.feats ?? featuresAt(ctx.state, no, now);
   const probs = predict(ctx.model, feats, TUNING.modelMinTrips);
   if (v.segs.length >= TUNING.labelMinSegs) {
-    const m = measure(v.segs, makeBaseline(baselineMode(env), region.nominalMinPerStop * 60, ctx.profile))!;
+    const mode = baselineMode(env);
+    const m = measure(v.segs, makeBaseline(mode, region.nominalMinPerStop * 60, ctx.profile))!;
     return {
-      info: { label: m.label, source: 'observed', deviationSec: m.deviationSec, paceRatio: m.paceRatio, sampleSegments: m.sampleSegments, probs: probs ?? undefined },
+      info: {
+        label: m.label,
+        source: 'observed',
+        deviationSec: m.deviationSec,
+        paceRatio: m.paceRatio,
+        sampleSegments: m.sampleSegments,
+        actualSec: m.actualSec,
+        baselineSec: m.baselineSec,
+        baselineMode: mode,
+        nominalMinPerStop: region.nominalMinPerStop,
+        probs: probs ?? undefined,
+      },
       probs,
     };
   }

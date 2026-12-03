@@ -36,6 +36,12 @@ export interface LabelInfo {
   probs?: Record<PunctualityLabel, number>;
   /** number of segments the observed label is based on */
   sampleSegments?: number;
+  /** what the bus actually took over those segments, and what the 정시 기준 says they should take (seconds) */
+  actualSec?: number;
+  baselineSec?: number;
+  /** how the 기준 is built: "nominal" = segments × nominalMinPerStop, "hybrid" = usual time of those segments */
+  baselineMode?: 'nominal' | 'hybrid';
+  nominalMinPerStop?: number;
 }
 
 export interface Health {

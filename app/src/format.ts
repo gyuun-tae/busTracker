@@ -16,19 +16,33 @@ export function etaText(sec: number): string {
   return `${Math.round(sec / 60)}분`;
 }
 
-/** "평균보다 2분 빠름" / "평균보다 1분 30초 늦음" / "평균과 같음" */
+/** "기준보다 2분 빠름" / "기준보다 1분 30초 늦음" / "기준과 거의 같음" */
 export function deviationText(deviationSec: number | undefined): string | null {
   if (deviationSec == null) return null;
-  if (Math.abs(deviationSec) < 15) return '평균과 거의 같음';
-  return `평균보다 ${durationText(deviationSec)} ${deviationSec < 0 ? '빠름' : '늦음'}`;
+  if (Math.abs(deviationSec) < 15) return '기준과 거의 같음';
+  return `기준보다 ${durationText(deviationSec)} ${deviationSec < 0 ? '빠름' : '늦음'}`;
 }
 
-/** "속도비 0.85 (평균보다 15% 빠름)" */
+/**
+ * What the 기준 is, so the user can check the label:
+ * "최근 8개 구간 실제 13분 · 기준 16분 (8정류장 × 2분)" or, in hybrid mode, "(이 구간들의 평소 소요시간)"
+ */
+export function baselineText(info: LabelInfo): string | null {
+  const n = info.sampleSegments;
+  if (info.actualSec == null || info.baselineSec == null || !n) return null;
+  const how =
+    info.baselineMode === 'hybrid'
+      ? '이 구간들의 같은 시간대 평소 소요시간'
+      : `${n}정류장 × ${info.nominalMinPerStop ?? 2}분`;
+  return `최근 ${n}개 구간 실제 ${durationText(info.actualSec)} · 기준 ${durationText(info.baselineSec)} (${how})`;
+}
+
+/** "기준 대비 속도 15% 빠름" */
 export function paceText(paceRatio: number | undefined): string | null {
   if (paceRatio == null) return null;
   const pct = Math.round(Math.abs(1 - paceRatio) * 100);
-  if (pct === 0) return `속도비 ${paceRatio.toFixed(2)} (평균 속도)`;
-  return `속도비 ${paceRatio.toFixed(2)} (평균보다 ${pct}% ${paceRatio < 1 ? '빠름' : '느림'})`;
+  if (pct === 0) return '기준과 같은 속도';
+  return `기준 대비 속도 ${pct}% ${paceRatio < 1 ? '빠름' : '느림'}`;
 }
 
 export function sourceText(info: LabelInfo): string {

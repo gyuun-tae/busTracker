@@ -141,7 +141,7 @@ export default function RouteStatsScreen() {
                 textAlign: 'right',
                 color: v.avgDeviationSec < -30 ? LabelColors.early : v.avgDeviationSec > 30 ? LabelColors.late : c.text,
               }}>
-              {deviationText(v.avgDeviationSec)?.replace('평균보다 ', '')}
+              {deviationText(v.avgDeviationSec)?.replace('기준보다 ', '')}
             </Text>
           </View>
         ))}

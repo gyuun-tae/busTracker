@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { LiveBus, PunctualityLabel } from '@/api/types';
-import { deviationText, durationText, paceText, sourceText } from '@/format';
+import { baselineText, deviationText, durationText, paceText, sourceText } from '@/format';
 import { LabelColors, LabelText, useColors } from '@/theme';
 
 import { Card, LabelChip } from './ui';
@@ -14,6 +14,7 @@ export function BusCard({ bus, onClose }: { bus: LiveBus; onClose: () => void })
   const p = bus.punctuality;
   const dev = deviationText(p.deviationSec);
   const pace = paceText(p.paceRatio);
+  const basis = baselineText(p);
   return (
     <Card style={styles.card}>
       <View style={styles.row}>
@@ -36,7 +37,8 @@ export function BusCard({ bus, onClose }: { bus: LiveBus; onClose: () => void })
         <Text style={{ color: c.sub, fontSize: 12, flexShrink: 1 }}>{sourceText(p)}</Text>
       </View>
       {dev && <Text style={[styles.big, { color: c.text }]}>{dev}</Text>}
-      {pace && <Text style={{ color: c.sub }}>{pace}</Text>}
+      {basis && <Text style={{ color: c.sub, fontSize: 12, marginTop: 2 }}>{basis}</Text>}
+      {pace && <Text style={{ color: c.sub, fontSize: 12 }}>{pace}</Text>}
       {p.probs && (
         <View style={{ marginTop: 10 }}>
           <Text style={{ color: c.sub, fontSize: 12, marginBottom: 4 }}>AI 모델 확률</Text>
