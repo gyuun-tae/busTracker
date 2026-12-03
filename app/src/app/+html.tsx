@@ -17,7 +17,10 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="theme-color" content="#2563EB" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        {/* black-translucent: the app covers the whole screen and the safe-area insets are exact.
+            With "default", iOS home-screen apps report the screen taller than what is visible (by about the
+            status bar height), so the bottom of the app ran off-screen. */}
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="광주버스" />
         <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
         <link rel="manifest" href="/manifest.json" />
@@ -33,7 +36,18 @@ export default function Root({ children }: PropsWithChildren) {
   );
 }
 
+// The header and tab bar already pad themselves by env(safe-area-inset-*) (react-native-safe-area-context).
+// The strip below paints the area under the iPhone status bar so its white clock/battery stay readable;
+// its height is 0 everywhere except an installed iPhone app.
 const css = `
+html, body, #root { height: 100%; }
 body { background-color: #F3F4F6; overscroll-behavior: none; }
-@media (prefers-color-scheme: dark) { body { background-color: #0B0F17; } }
+body::before {
+  content: ''; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top, 0px);
+  background: #2563EB; z-index: 2147483647; pointer-events: none;
+}
+@media (prefers-color-scheme: dark) {
+  body { background-color: #0B0F17; }
+  body::before { background: #161B26; }
+}
 `;
