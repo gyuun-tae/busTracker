@@ -238,7 +238,8 @@ async function bisArrivals(env: Env, regionId: string, stopId: string, force: bo
     arrivalDownMsg = (e as Error).message;
     throw e;
   } finally {
-    await recordCalls(env, day, ARRIVAL_OP, 1).run();
+    // usage bookkeeping must not hide the answer (e.g. when D1 writes are temporarily refused)
+    await recordCalls(env, day, ARRIVAL_OP, 1).run().catch(() => undefined);
   }
   arrivalCache.set(stopId, { at: now, list });
   if (arrivalCache.size > 500) arrivalCache.delete(arrivalCache.keys().next().value!);
