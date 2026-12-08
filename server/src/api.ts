@@ -93,7 +93,7 @@ export async function health(env: Env): Promise<Health> {
     getBlobs(env, ['meta']).then((m) => m.get('meta')),
     env.DB.prepare('SELECT op, calls FROM usage WHERE day = ?').bind(kstDate(Date.now())).all<{ op: string; calls: number }>(),
     env.DB.prepare('SELECT COUNT(*) AS n FROM trips').first<{ n: number }>(),
-    getBlobs(env, routes.map((r) => `model:${r.id}`)),
+    getBlobs(env, routes.filter((r) => r.tracked).map((r) => `model:${r.id}`)),
   ]);
   const maxOp = Math.max(0, ...usage.results.map((u) => u.calls));
   const agg = [...models.values()].reduce(

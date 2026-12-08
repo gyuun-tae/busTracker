@@ -71,11 +71,21 @@ export function segDistances(stops: Stop[]): number[] {
   return d;
 }
 
+/** D1 allows at most 100 bound parameters per query, so long IN-lists are split */
+async function selectIn<T>(env: Env, sql: string, values: string[]): Promise<T[]> {
+  const out: T[] = [];
+  for (let i = 0; i < values.length; i += 90) {
+    const part = values.slice(i, i + 90);
+    const r = await env.DB.prepare(`${sql} (${part.map(() => '?').join(',')})`).bind(...part).all<T>();
+    out.push(...r.results);
+  }
+  return out;
+}
+
 export async function getBlobs(env: Env, keys: string[]): Promise<Map<string, any>> {
   const out = new Map<string, any>();
   if (!keys.length) return out;
-  const ph = keys.map(() => '?').join(',');
-  const rows = (await env.DB.prepare(`SELECT key, json FROM blobs WHERE key IN (${ph})`).bind(...keys).all<{ key: string; json: string }>()).results;
+  const rows = await selectIn<{ key: string; json: string }>(env, 'SELECT key, json FROM blobs WHERE key IN', keys);
   for (const r of rows) out.set(r.key, JSON.parse(r.json));
   return out;
 }
@@ -90,8 +100,7 @@ export const putBlob = (env: Env, key: string, value: unknown, now: number) =>
 export async function getStates(env: Env, routeIds: string[]): Promise<Map<string, RouteState>> {
   const out = new Map<string, RouteState>();
   if (!routeIds.length) return out;
-  const ph = routeIds.map(() => '?').join(',');
-  const rows = (await env.DB.prepare(`SELECT route_id, json FROM route_state WHERE route_id IN (${ph})`).bind(...routeIds).all<{ route_id: string; json: string }>()).results;
+  const rows = await selectIn<{ route_id: string; json: string }>(env, 'SELECT route_id, json FROM route_state WHERE route_id IN', routeIds);
   for (const r of rows) out.set(r.route_id, JSON.parse(r.json));
   for (const id of routeIds) if (!out.has(id)) out.set(id, emptyRouteState());
   return out;

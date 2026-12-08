@@ -41,6 +41,12 @@ export default function StopArrivalsScreen() {
     ];
   }, [arr.data, pins]);
 
+  // routes that stop here but have no arrival time right now (not analyzed and no bus-app answer)
+  const noInfo = useMemo(() => {
+    const have = new Set((arr.data?.arrivals ?? []).map((a) => a.routeId));
+    return (arr.data?.routes ?? []).filter((r) => !have.has(r.routeId));
+  }, [arr.data]);
+
   const stop = arr.data?.stop;
   const stopName = stop?.name ?? name ?? '정류장';
   const header = (
@@ -88,7 +94,7 @@ export default function StopArrivalsScreen() {
         ) : null}
         <Text style={{ color: c.sub, fontSize: 12 }}>
           {stop?.arsId ? `${stop.arsId} · ` : ''}
-          {timeText(arr.data.updatedAt)} 기준 · 1분마다 갱신{arr.error || arr.data.error ? ' · ⚠️ 갱신 실패' : ''}
+          {timeText(arr.data.updatedAt)} 기준 · 1분마다 갱신{arr.error ? ' · ⚠️ 갱신 실패' : ''}
         </Text>
 
         {arr.data.routes.length > 0 && (
@@ -127,9 +133,9 @@ export default function StopArrivalsScreen() {
           </View>
         )}
 
-        {arr.data.error ? (
+        {arr.data.error && noInfo.length ? (
           <Text style={{ color: PIN, fontSize: 12, marginTop: 6 }}>
-            일부 노선은 도착 정보를 불러오지 못했어요. 그 노선을 열면 실시간 위치로 볼 수 있어요.
+            버스 앱 도착시간(공공데이터 도착정보 API)이 아직 연결되지 않아 일부 노선은 도착시간이 없어요. 아래 목록에서 노선을 누르면 실시간 위치를 볼 수 있어요.
           </Text>
         ) : null}
         <Legend compact />
@@ -157,7 +163,27 @@ export default function StopArrivalsScreen() {
             }}
           />
         )}
-        ListEmptyComponent={<Text style={{ color: c.sub, padding: 24, textAlign: 'center' }}>도착 예정 버스가 없습니다</Text>}
+        ListEmptyComponent={
+          noInfo.length ? undefined : <Text style={{ color: c.sub, padding: 24, textAlign: 'center' }}>도착 예정 버스가 없습니다</Text>
+        }
+        ListFooterComponent={
+          noInfo.length ? (
+            <View style={{ paddingBottom: 24 }}>
+              <Text style={[styles.section, { color: c.sub }]}>도착시간 없는 노선 · 누르면 실시간 위치</Text>
+              {noInfo.map((r) => (
+                <Pressable
+                  key={r.routeId}
+                  onPress={() => router.push({ pathname: '/route/[id]', params: { id: r.routeId } })}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${r.routeNo}번 실시간 위치 보기`}
+                  style={[styles.noInfoRow, { backgroundColor: c.card, borderBottomColor: c.border }]}>
+                  <Text style={{ color: c.text, fontSize: 16, fontWeight: '800', minWidth: 90 }}>{r.routeNo}</Text>
+                  <Text style={{ color: c.sub, fontSize: 13, flex: 1 }}>실시간 위치 보기 ›</Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : undefined
+        }
       />
     </View>
   );
@@ -167,5 +193,12 @@ const styles = StyleSheet.create({
   top: { paddingHorizontal: 14, paddingTop: 10, borderBottomWidth: StyleSheet.hairlineWidth },
   pinBar: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
   pinChip: { borderWidth: 1.5, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 4 },
+  noInfoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
   section: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, fontSize: 13, fontWeight: '800' },
 });
