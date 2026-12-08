@@ -21,7 +21,10 @@ import { profileEntries, profileSegmentDailyMean } from './core/profile';
 import { makeBaseline, measure } from './core/punctuality';
 import { dayType, kstDate, kstHour } from './core/time';
 import type { VehicleState } from './core/types';
-import { getBlobs, getRoutes, loadRouteContext, type RouteContext, type RouteRow } from './db';
+import { refreshRoute } from './collector';
+import { callsToday, getBlobs, getRoutes, loadRouteContext, recordCalls, type RouteContext, type RouteRow } from './db';
+import { getProvider } from './providers';
+import type { ProviderArrival } from './providers/types';
 import type { Env } from './env';
 
 const regionOf = (id: string) => REGIONS.find((r) => r.id === id) ?? REGIONS[0];
@@ -37,6 +40,7 @@ function summary(r: RouteRow): RouteSummary {
     firstTime: r.first_time ?? undefined,
     lastTime: r.last_time ?? undefined,
     intervalMin: r.interval_min ?? undefined,
+    tracked: !!r.tracked,
   };
 }
 
@@ -102,7 +106,8 @@ export async function health(env: Env): Promise<Health> {
     lastCollectAt: meta?.lastCollectAt ?? null,
     callsToday: maxOp,
     dailyBudget: TUNING.dailyBudgetPerOp,
-    trackedRoutes: routes.length,
+    trackedRoutes: routes.filter((r) => r.tracked).length,
+    allRoutes: routes.length,
     tripsRecorded: trips?.n ?? 0,
     baselineMode: baselineMode(env),
     errors: meta?.errors ?? [],
@@ -124,7 +129,7 @@ export async function regions(env: Env): Promise<RegionInfo[]> {
     nominalMinPerStop: r.nominalMinPerStop,
     routes: routes
       .filter((x) => x.region_id === r.id)
-      .sort((a, b) => r.trackedRouteNos.indexOf(a.route_no) - r.trackedRouteNos.indexOf(b.route_no) || a.route_no.localeCompare(b.route_no))
+      .sort((a, b) => b.tracked - a.tracked || a.route_no.localeCompare(b.route_no, 'ko', { numeric: true }))
       .map(summary),
   }));
 }
@@ -135,7 +140,14 @@ export async function routeDetail(env: Env, id: string): Promise<RouteDetail | n
   return { ...summary(ctx.route), stops: ctx.stops, turnOrd: ctx.route.turn_ord ?? undefined };
 }
 
-export async function routeLive(env: Env, id: string, now = Date.now()): Promise<RouteLive | null> {
+/** live buses of a route; polls the source first if the snapshot is stale (someone has the route open) */
+export async function routeLive(env: Env, id: string, force = false, now = Date.now()): Promise<RouteLive | null> {
+  let error: string | undefined;
+  try {
+    await refreshRoute(env, id, force, now);
+  } catch (e) {
+    error = (e as Error).message;
+  }
   const ctx = await loadRouteContext(env, id);
   if (!ctx) return null;
   const region = regionOf(ctx.route.region_id);
@@ -157,6 +169,8 @@ export async function routeLive(env: Env, id: string, now = Date.now()): Promise
   });
   return {
     routeId: id,
+    tracked: !!ctx.route.tracked,
+    error,
     updatedAt: new Date(ctx.state.updatedAt ?? now).toISOString(),
     buses: buses.sort((a, b) => a.ord - b.ord),
     congestedSegments: congestedSegments(etaCtx),
@@ -171,7 +185,7 @@ export async function searchStops(env: Env, q: string): Promise<StopSearchResult
       `SELECT s.stop_id, s.name, s.ars_id, s.lat, s.lng, s.ord, s.route_id, r.route_no, n.name AS next_name
        FROM route_stops s JOIN routes r ON r.id = s.route_id
        LEFT JOIN route_stops n ON n.route_id = s.route_id AND n.ord = s.ord + 1
-       WHERE r.active = 1 AND (s.name LIKE ? OR s.ars_id = ?) ORDER BY s.name LIMIT 300`,
+       WHERE r.active = 1 AND (s.name LIKE ? OR s.ars_id = ?) ORDER BY s.name LIMIT 1500`,
     )
       .bind(`%${term}%`, term)
       .all<StopRouteRow & { stop_id: string; route_no: string }>()
@@ -201,21 +215,61 @@ function directionOf(rows: StopRouteRow[]): string | undefined {
   return [...votes].sort((a, b) => b[1] - a[1])[0]?.[0];
 }
 
-export async function stopArrivals(env: Env, stopId: string, now = Date.now()): Promise<StopArrivals | null> {
+// BIS arrival answers per stop, cached per isolate (the app asks every minute; 새로고침 may ask sooner)
+const ARRIVAL_OP = 'getSttnAcctoArvlPrearngeInfoList';
+const arrivalCache = new Map<string, { at: number; list: ProviderArrival[] }>();
+let arrivalDownUntil = 0;
+let arrivalDownMsg = '';
+
+async function bisArrivals(env: Env, regionId: string, stopId: string, force: boolean, now: number): Promise<ProviderArrival[]> {
+  const hit = arrivalCache.get(stopId);
+  if (hit && now - hit.at < (force ? 15_000 : 55_000)) return hit.list;
+  const day = kstDate(now);
+  if ((await callsToday(env, ARRIVAL_OP, day)) >= TUNING.dailyBudgetPerOp * TUNING.onDemandStop) return hit?.list ?? [];
+  const provider = getProvider(env, regionOf(regionId));
+  if (!provider.getStopArrivals) return [];
+  // a failing service (e.g. not activated for this key yet) is retried at most every 10 minutes per isolate
+  if (arrivalDownUntil > now) throw new Error(arrivalDownMsg);
+  let list: ProviderArrival[];
+  try {
+    list = await provider.getStopArrivals(stopId);
+  } catch (e) {
+    arrivalDownUntil = now + 10 * 60_000;
+    arrivalDownMsg = (e as Error).message;
+    throw e;
+  } finally {
+    await recordCalls(env, day, ARRIVAL_OP, 1).run();
+  }
+  arrivalCache.set(stopId, { at: now, list });
+  if (arrivalCache.size > 500) arrivalCache.delete(arrivalCache.keys().next().value!);
+  return list;
+}
+
+type StopRow = StopRouteRow & { route_no: string; region_id: string; provider_route_id: string; tracked: number; state_at: number | null };
+
+/**
+ * Arrivals at a stop for every route that serves it.
+ *  - routes with a fresh snapshot (tracked ones, or ones someone has open): our own ETA + 빠름/정시/늦음
+ *  - the others: the BIS prediction (what regular bus apps show), one TAGO call for the whole stop
+ */
+export async function stopArrivals(env: Env, stopId: string, force = false, now = Date.now()): Promise<StopArrivals | null> {
   const rows = (
     await env.DB.prepare(
-      `SELECT s.route_id, s.ord, s.name, s.ars_id, s.lat, s.lng, n.name AS next_name
+      `SELECT s.route_id, s.ord, s.name, s.ars_id, s.lat, s.lng, n.name AS next_name, r.route_no, r.region_id, r.provider_route_id, r.tracked,
+              st.updated_at AS state_at
        FROM route_stops s JOIN routes r ON r.id = s.route_id
        LEFT JOIN route_stops n ON n.route_id = s.route_id AND n.ord = s.ord + 1
+       LEFT JOIN route_state st ON st.route_id = s.route_id
        WHERE r.active = 1 AND s.stop_id = ?`,
     )
       .bind(stopId)
-      .all<StopRouteRow>()
+      .all<StopRow>()
   ).results;
   if (!rows.length) return null;
+  const fresh = (r: StopRow) => r.state_at != null && now - r.state_at < 3 * 60_000;
   const arrivals: Arrival[] = [];
   const ctxs = new Map<string, RouteContext | null>();
-  for (const row of rows) {
+  for (const row of rows.filter(fresh)) {
     if (!ctxs.has(row.route_id)) ctxs.set(row.route_id, await loadRouteContext(env, row.route_id));
     const ctx = ctxs.get(row.route_id);
     if (!ctx) continue;
@@ -237,6 +291,7 @@ export async function stopArrivals(env: Env, stopId: string, now = Date.now()): 
           etaSec: etaSec(etaCtx, v, row.ord, probs),
           baselineEtaSec: bisEtaSec(bisCtx, v, row.ord, now),
           nominalEtaSec: stopsAway * nominal,
+          analyzed: true,
           punctuality: info,
         } satisfies Arrival;
       })
@@ -244,13 +299,45 @@ export async function stopArrivals(env: Env, stopId: string, now = Date.now()): 
       .slice(0, 3);
     arrivals.push(...upcoming);
   }
+
+  let error: string | undefined;
+  const others = rows.filter((r) => !fresh(r));
+  if (others.length) {
+    const byProviderId = new Map(others.map((r) => [r.provider_route_id, r]));
+    try {
+      const list = await bisArrivals(env, others[0].region_id, stopId, force, now);
+      const seen = new Map<string, number>();
+      for (const a of list.sort((x, y) => x.etaSec - y.etaSec)) {
+        const row = byProviderId.get(a.providerRouteId);
+        if (!row) continue;
+        const k = (seen.get(row.route_id) ?? 0) + 1;
+        seen.set(row.route_id, k);
+        const nominal = regionOf(row.region_id).nominalMinPerStop * 60;
+        arrivals.push({
+          routeId: row.route_id,
+          routeNo: row.route_no,
+          vehicleNo: `${row.route_id}#${k}`,
+          busOrd: Math.max(1, row.ord - a.stopsAway),
+          stopsAway: a.stopsAway,
+          etaSec: a.etaSec,
+          baselineEtaSec: a.etaSec,
+          nominalEtaSec: a.stopsAway * nominal,
+          analyzed: false,
+          punctuality: { label: null, source: 'none' },
+        });
+      }
+    } catch (e) {
+      error = (e as Error).message;
+    }
+  }
+
   const s = rows[0];
+  const routes = new Map(rows.map((r) => [r.route_id, { routeId: r.route_id, routeNo: r.route_no, tracked: !!r.tracked }]));
   return {
     stop: { id: stopId, name: s.name, arsId: s.ars_id ?? undefined, direction: directionOf(rows), lat: s.lat, lng: s.lng },
     updatedAt: new Date(now).toISOString(),
-    routes: [...ctxs.values()]
-      .flatMap((ctx) => (ctx ? [{ routeId: ctx.route.id, routeNo: ctx.route.route_no }] : []))
-      .sort((a, b) => a.routeNo.localeCompare(b.routeNo, 'ko', { numeric: true })),
+    error,
+    routes: [...routes.values()].sort((a, b) => a.routeNo.localeCompare(b.routeNo, 'ko', { numeric: true })),
     arrivals: arrivals.sort((a, b) => a.etaSec - b.etaSec),
   };
 }

@@ -7,10 +7,13 @@
  *   GET /api/health                     -> Health
  *   GET /api/regions                    -> RegionInfo[]
  *   GET /api/routes/:routeId            -> RouteDetail
- *   GET /api/routes/:routeId/live       -> RouteLive          (poll every ~15s)
+ *   GET /api/routes/:routeId/live       -> RouteLive          (poll every minute; ?refresh = 새로고침)
  *   GET /api/routes/:routeId/stats      -> RouteStats
  *   GET /api/stops/search?q=<text>      -> StopSearchResult[]
- *   GET /api/stops/:stopId/arrivals     -> StopArrivals       (poll every ~15s)
+ *   GET /api/stops/:stopId/arrivals     -> StopArrivals       (poll every minute; ?refresh = 새로고침)
+ *
+ * Every route of a region is listed. "tracked" routes are polled every minute by the server (빠름/정시/늦음,
+ * history); the others are polled only while someone has them open (live / arrivals requests).
  *
  * routeId / stopId may contain ':' — always encodeURIComponent them in URLs.
  */
@@ -51,7 +54,10 @@ export interface Health {
   lastCollectAt: string | null;
   callsToday: number;
   dailyBudget: number;
+  /** routes polled every minute (labels) */
   trackedRoutes: number;
+  /** every registered route */
+  allRoutes?: number;
   tripsRecorded: number;
   /** "bis" | "nominal" | "hybrid" — what 정시 is measured against */
   baselineMode?: string;
@@ -69,6 +75,8 @@ export interface RouteSummary {
   firstTime?: string; // "05:30"
   lastTime?: string;  // "22:40"
   intervalMin?: number;
+  /** polled every minute by the server -> 빠름/정시/늦음 for every bus. Others: only while open */
+  tracked?: boolean;
 }
 
 export interface RegionInfo {
@@ -116,6 +124,9 @@ export interface CongestedSegment {
 
 export interface RouteLive {
   routeId: string;
+  tracked?: boolean;
+  /** the source could not be polled just now (the last snapshot is returned) */
+  error?: string;
   updatedAt: string;    // ISO time of the snapshot
   buses: LiveBus[];
   congestedSegments: CongestedSegment[];
@@ -133,15 +144,19 @@ export interface Arrival {
   baselineEtaSec: number;
   /** simple ETA: stopsAway * nominalMinPerStop */
   nominalEtaSec: number;
+  /** true = from our own tracking (label, corrected ETA); false = the BIS prediction only (no label) */
+  analyzed?: boolean;
   punctuality: LabelInfo;
 }
 
 export interface StopArrivals {
   stop: { id: string; name: string; arsId?: string; direction?: string; lat: number; lng: number };
   updatedAt: string;
-  /** every tracked route that stops here (also those with no bus on the way right now) */
-  routes: { routeId: string; routeNo: string }[];
+  /** every route that stops here (also those with no bus on the way right now) */
+  routes: { routeId: string; routeNo: string; tracked?: boolean }[];
   arrivals: Arrival[];  // sorted by etaSec
+  /** BIS arrivals could not be fetched just now */
+  error?: string;
 }
 
 export interface StopSearchResult {

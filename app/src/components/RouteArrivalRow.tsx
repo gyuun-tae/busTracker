@@ -61,17 +61,21 @@ export function RouteArrivalRow({ group, onPress, onTogglePin }: Props) {
         <View style={{ flex: 1, gap: 4 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Text style={[styles.no, { color: noColor }]}>{group.routeNo}</Text>
-            <LabelChip info={first.punctuality} size="sm" />
+            {first.analyzed !== false && <LabelChip info={first.punctuality} size="sm" />}
             <PinButton on={group.pinned} onPress={onTogglePin} />
           </View>
           <Text style={{ color: c.sub, fontSize: 13 }}>{first.stopsAway}정류장 전</Text>
         </View>
         <View style={{ alignItems: 'flex-end' }}>
           <Text style={[styles.eta, { color: c.text }]}>{etaText(first.etaSec)}</Text>
-          <Text style={{ color: c.sub, fontSize: 12 }}>
-            기준 {etaText(first.baselineEtaSec)} ({BASELINE_NAME})
-          </Text>
-          {Math.abs(diff) >= 1 && (
+          {first.analyzed === false ? (
+            <Text style={{ color: c.sub, fontSize: 12 }}>{BASELINE_NAME}</Text>
+          ) : (
+            <Text style={{ color: c.sub, fontSize: 12 }}>
+              기준 {etaText(first.baselineEtaSec)} ({BASELINE_NAME})
+            </Text>
+          )}
+          {first.analyzed !== false && Math.abs(diff) >= 1 && (
             <Text style={{ color: c.sub, fontSize: 11 }}>
               기준보다 {Math.abs(diff)}분 {diff > 0 ? '빠름' : '늦음'}
             </Text>

@@ -4,6 +4,7 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  TextInput,
   View,
   type StyleProp,
   type TextStyle,
@@ -155,7 +156,74 @@ export function HeaderButton({ label, onPress }: { label: string; onPress: () =>
   );
 }
 
+/** 새로고침: polls the bus data source right away (otherwise the screen refreshes every minute) */
+export function RefreshButton({ loading, onPress }: { loading: boolean; onPress: () => void }) {
+  const c = useColors();
+  return (
+    <Pressable
+      onPress={loading ? undefined : onPress}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel="새로고침"
+      style={{ paddingHorizontal: 8, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+      {loading ? <ActivityIndicator size="small" color={c.accent} /> : <Text style={{ color: c.accent, fontSize: 17 }}>↻</Text>}
+      <Text style={{ color: c.accent, fontSize: 15, fontWeight: '600' }}>새로고침</Text>
+    </Pressable>
+  );
+}
+
+/** search field with a ✕ that clears everything typed at once */
+export function SearchBox({
+  value,
+  onChangeText,
+  placeholder,
+  loading,
+}: {
+  value: string;
+  onChangeText: (v: string) => void;
+  placeholder: string;
+  loading?: boolean;
+}) {
+  const c = useColors();
+  return (
+    <View style={[styles.searchBox, { backgroundColor: c.input, borderColor: c.border }]}>
+      <Text style={{ color: c.sub }}>🔍</Text>
+      <TextInput
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        placeholderTextColor={c.sub}
+        style={[styles.searchInput, { color: c.text }]}
+        autoCorrect={false}
+        returnKeyType="search"
+      />
+      {loading && <ActivityIndicator size="small" color={c.accent} />}
+      {value.length > 0 && (
+        <Pressable
+          onPress={() => onChangeText('')}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel="검색어 지우기"
+          style={[styles.clearBtn, { backgroundColor: c.sub }]}>
+          <Text style={{ color: c.card, fontSize: 12, fontWeight: '800', lineHeight: 14 }}>✕</Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
 export const styles = StyleSheet.create({
+  searchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    margin: 12,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  searchInput: { flex: 1, paddingVertical: 11, fontSize: 16, minWidth: 0 },
+  clearBtn: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   card: {
     borderRadius: 14,
     borderWidth: StyleSheet.hairlineWidth,

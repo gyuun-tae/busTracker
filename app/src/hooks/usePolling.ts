@@ -8,6 +8,7 @@ export interface AsyncState<T> {
   loading: boolean;
   /** time of the last successful fetch (ms) */
   fetchedAt: number | undefined;
+  /** fetch now; the fetcher gets force = true (새로고침) */
   refresh: () => Promise<void>;
 }
 
@@ -33,7 +34,7 @@ export function useAppActive(): boolean {
  * in the foreground. Pass intervalMs = 0 for a one-shot fetch. `key` restarts everything.
  */
 export function usePolling<T>(
-  fetcher: () => Promise<T>,
+  fetcher: (force: boolean) => Promise<T>,
   key: string,
   intervalMs = 15_000,
 ): AsyncState<T> {
@@ -45,11 +46,11 @@ export function usePolling<T>(
   fetcherRef.current = fetcher;
   const seq = useRef(0);
 
-  const run = useCallback(async () => {
+  const run = useCallback(async (force = false) => {
     const my = ++seq.current;
     setLoading(true);
     try {
-      const d = await fetcherRef.current();
+      const d = await fetcherRef.current(force);
       if (my !== seq.current) return;
       setData(d);
       setError(undefined);
@@ -97,5 +98,10 @@ export function usePolling<T>(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, key, intervalMs, run]);
 
-  return { data, error, loading, fetchedAt, refresh: run };
+  const refresh = useCallback(() => {
+    lastRun.current = Date.now();
+    return run(true);
+  }, [run]);
+
+  return { data, error, loading, fetchedAt, refresh };
 }

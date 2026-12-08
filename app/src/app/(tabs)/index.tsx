@@ -1,11 +1,11 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { api } from '@/api/client';
 import type { StopSearchResult } from '@/api/types';
 import { FavStopCard } from '@/components/FavStopCard';
-import { Star } from '@/components/ui';
+import { SearchBox, Star } from '@/components/ui';
 import { useFavorites } from '@/hooks/useFavorites';
 import { useColors } from '@/theme';
 
@@ -55,20 +55,7 @@ export default function StopsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <View style={[styles.searchBox, { backgroundColor: c.input, borderColor: c.border }]}>
-        <Text style={{ color: c.sub }}>🔍</Text>
-        <TextInput
-          value={q}
-          onChangeText={setQ}
-          placeholder="정류장 이름 또는 번호(5자리)"
-          placeholderTextColor={c.sub}
-          style={[styles.input, { color: c.text }]}
-          autoCorrect={false}
-          returnKeyType="search"
-          clearButtonMode="while-editing"
-        />
-        {loading && <ActivityIndicator size="small" color={c.accent} />}
-      </View>
+      <SearchBox value={q} onChangeText={setQ} placeholder="정류장 이름 또는 번호(5자리)" loading={loading} />
       {error && <Text style={{ color: '#DC2626', paddingHorizontal: 16 }}>{error}</Text>}
 
       {results === null ? (
@@ -135,16 +122,6 @@ function StopSubline({ arsId, direction }: { arsId?: string; direction?: string 
 }
 
 const styles = StyleSheet.create({
-  searchBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    margin: 12,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-  },
-  input: { flex: 1, paddingVertical: 11, fontSize: 16 },
   section: { paddingHorizontal: 16, paddingVertical: 6, fontSize: 13, fontWeight: '700' },
   row: {
     flexDirection: 'row',

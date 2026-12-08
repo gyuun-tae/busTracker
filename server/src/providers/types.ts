@@ -28,4 +28,17 @@ export interface TransitProvider {
   findRoutes(routeNo: string): Promise<ProviderRoute[]>;
   getStops(providerRouteId: string): Promise<ProviderStop[]>;
   getBuses(providerRouteId: string): Promise<FeedBus[]>;
+  /** every route of the city in one call (for registering all routes), if the source supports it */
+  listRoutes?(): Promise<ProviderRoute[]>;
+  /** BIS arrival predictions at a stop for every route (what regular bus apps show), if supported */
+  getStopArrivals?(stopId: string): Promise<ProviderArrival[]>;
+}
+
+export interface ProviderArrival {
+  providerRouteId: string;
+  routeNo: string;
+  /** stops between the bus and this stop */
+  stopsAway: number;
+  /** BIS predicted seconds until arrival */
+  etaSec: number;
 }

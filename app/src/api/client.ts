@@ -13,10 +13,11 @@ export interface ApiClient {
   health(): Promise<Health>;
   regions(): Promise<RegionInfo[]>;
   route(routeId: string): Promise<RouteDetail>;
-  routeLive(routeId: string): Promise<RouteLive>;
+  /** refresh = 새로고침: ask the server to poll the source now */
+  routeLive(routeId: string, refresh?: boolean): Promise<RouteLive>;
   routeStats(routeId: string): Promise<RouteStats>;
   searchStops(q: string): Promise<StopSearchResult[]>;
-  stopArrivals(stopId: string): Promise<StopArrivals>;
+  stopArrivals(stopId: string, refresh?: boolean): Promise<StopArrivals>;
 }
 
 const RAW_API_URL = (process.env.EXPO_PUBLIC_API_URL ?? '').trim().replace(/\/+$/, '');
@@ -56,10 +57,10 @@ function createHttpClient(base: string): ApiClient {
     health: () => get('/api/health'),
     regions: () => get('/api/regions'),
     route: (id) => get(`/api/routes/${enc(id)}`),
-    routeLive: (id) => get(`/api/routes/${enc(id)}/live`),
+    routeLive: (id, refresh) => get(`/api/routes/${enc(id)}/live${refresh ? '?refresh=1' : ''}`),
     routeStats: (id) => get(`/api/routes/${enc(id)}/stats`),
     searchStops: (q) => get(`/api/stops/search?q=${enc(q)}`),
-    stopArrivals: (id) => get(`/api/stops/${enc(id)}/arrivals`),
+    stopArrivals: (id, refresh) => get(`/api/stops/${enc(id)}/arrivals${refresh ? '?refresh=1' : ''}`),
   };
 }
 

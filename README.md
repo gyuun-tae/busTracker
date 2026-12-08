@@ -1,14 +1,15 @@
 # busTracker — 광주 버스 추적
 
 버스마다 **빠름 / 정시 / 늦음**을 색으로 표시하고, 다음에 올 버스가 빠를지 늦을지 예측하는 개인용 버스 앱.
-첫 대상 노선: 30, 57, 24, 08, 07, 788 (광주). 노선·지역은 언제든 추가할 수 있다.
+광주의 모든 노선(TAGO 기준 367개)을 볼 수 있고, 그중 실시간 분석 노선 30, 57, 24, 08, 07, 788은 서버가 1분마다 조회해 빠름/정시/늦음을 판정한다.
+나머지 노선은 API 할당량(일 1만 건) 때문에 앱에서 열어 보는 동안만 1분마다(또는 새로고침 시) 조회한다.
 
 | 색 | 의미 |
 |---|---|
 | 🔵 파랑 | 빨리 오는 버스 |
 | 🟢 초록 | 정시 버스 |
 | 🔴 빨강 | 늦게 오는 버스 |
-| 점선 테두리 + "예측" | 아직 측정 구간이 적어 AI 모델 예측으로 표시 |
+| 속이 빈 표시 | 아직 측정 구간이 적어 AI 모델 예측으로 표시 |
 
 ## 구조
 
@@ -67,7 +68,8 @@ cd app; npm run build:apk
 
 ## 노선·지역 추가
 
-- 노선: `POST /api/admin/routes` `{"regionId":"gwangju","routeNo":"1187"}` (헤더 `Authorization: Bearer <ADMIN_TOKEN>`), 또는 `server/src/config.ts`의 `trackedRouteNos`에 추가.
+- 모든 노선은 cron이 1회에 8개씩 자동 등록(정류장 포함). 정류장 화면의 비분석 노선 도착시간은 TAGO **버스도착정보** API(별도 활용신청)를 쓴다.
+- 실시간 분석 노선 추가: `POST /api/admin/routes` `{"regionId":"gwangju","routeNo":"1187"}` (헤더 `Authorization: Bearer <ADMIN_TOKEN>`), 또는 `server/src/config.ts`의 `trackedRouteNos`에 추가.
 - 지역: `REGIONS`에 TAGO 도시코드와 지도 중심을 추가. 다른 데이터 소스는 `server/src/providers/`에 `TransitProvider`를 구현.
 
 ## 주요 설정 (`server/src/config.ts`, `wrangler.jsonc`)

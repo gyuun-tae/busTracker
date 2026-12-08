@@ -38,7 +38,8 @@ export default function SettingsScreen() {
             <Row k="데이터 제공" v={h.provider} />
             <Row k="마지막 수집" v={timeText(h.lastCollectAt)} />
             <Row k="오늘 API 호출" v={`${h.callsToday.toLocaleString()} / ${h.dailyBudget.toLocaleString()}`} />
-            <Row k="추적 노선" v={`${h.trackedRoutes}개`} />
+            <Row k="실시간 분석 노선" v={`${h.trackedRoutes}개 (1분마다)`} />
+            {h.allRoutes != null && <Row k="전체 노선" v={`${h.allRoutes}개 (보는 동안만 갱신)`} />}
             <Row k="기록된 운행" v={`${h.tripsRecorded.toLocaleString()}회`} />
             {h.baselineMode && (
               <Row

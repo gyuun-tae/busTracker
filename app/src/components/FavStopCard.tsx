@@ -13,12 +13,12 @@ const PIN = '#F97316';
 /** routes shown per stop when nothing is pinned */
 const SHOW_ROUTES = 3;
 
-/** A favorite stop with its upcoming buses (pinned routes first), refreshed every 15 s. */
+/** A favorite stop with its upcoming buses (pinned routes first), refreshed every minute. */
 export function FavStopCard({ stop, onOpen }: { stop: FavoriteStop; onOpen: () => void }) {
   const c = useColors();
   const fav = useFavorites();
   const pins = fav.pinsOf(stop.id);
-  const arr = usePolling(() => api.stopArrivals(stop.id), `fav-arrivals:${stop.id}`, 15_000);
+  const arr = usePolling(() => api.stopArrivals(stop.id), `fav-arrivals:${stop.id}`, 60_000);
   const direction = stop.direction ?? arr.data?.stop.direction;
 
   const groups = groupByRoute(arr.data?.arrivals ?? [], pins);

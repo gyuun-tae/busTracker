@@ -66,7 +66,7 @@ async function handle(req: Request, env: Env): Promise<Response> {
       return r ? json(r, 200, 300) : notFound();
     }
     if (a === 'routes' && b && c === 'live') {
-      const r = await api.routeLive(env, b);
+      const r = await api.routeLive(env, b, url.searchParams.has('refresh'));
       return r ? json(r) : notFound();
     }
     if (a === 'routes' && b && c === 'stats') {
@@ -75,7 +75,7 @@ async function handle(req: Request, env: Env): Promise<Response> {
     }
     if (a === 'stops' && b === 'search') return json(await api.searchStops(env, url.searchParams.get('q') ?? ''));
     if (a === 'stops' && b && c === 'arrivals') {
-      const r = await api.stopArrivals(env, b);
+      const r = await api.stopArrivals(env, b, url.searchParams.has('refresh'));
       return r ? json(r) : notFound();
     }
     return notFound();

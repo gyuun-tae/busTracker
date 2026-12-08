@@ -6,7 +6,7 @@ import { api, regionOfRoute } from '@/api/client';
 import { BusCard } from '@/components/BusCard';
 import BusMap from '@/components/map/BusMap';
 import { RouteDiagram } from '@/components/RouteDiagram';
-import { ErrorView, HeaderButton, Legend, Loading, Segmented, Star } from '@/components/ui';
+import { ErrorView, HeaderButton, Legend, Loading, RefreshButton, Segmented, Star } from '@/components/ui';
 import { timeText } from '@/format';
 import { useFavorites } from '@/hooks/useFavorites';
 import { usePolling } from '@/hooks/usePolling';
@@ -26,7 +26,8 @@ export default function RouteDetailScreen() {
   const [nominalMin, setNominalMin] = useState(2);
 
   const detail = usePolling(() => api.route(id), `route:${id}`, 0);
-  const live = usePolling(() => api.routeLive(id), `live:${id}`, 15_000);
+  // every minute while this screen is open (the server polls the bus source for it); 새로고침 = now
+  const live = usePolling((force) => api.routeLive(id, force), `live:${id}`, 60_000);
 
   useEffect(() => {
     regionOfRoute(id)
@@ -50,6 +51,7 @@ export default function RouteDetailScreen() {
         title,
         headerRight: () => (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <RefreshButton loading={live.loading} onPress={live.refresh} />
             <Star on={fav.isRouteFav(id)} onPress={() => fav.toggleRoute(id)} />
             <HeaderButton label="통계" onPress={() => router.push({ pathname: '/route/[id]/stats', params: { id } })} />
           </View>
@@ -81,8 +83,13 @@ export default function RouteDetailScreen() {
           <Text style={{ color: LabelColors.ontime }}>정시 {counts.ontime}</Text> ·{' '}
           <Text style={{ color: LabelColors.late }}>늦음 {counts.late}</Text>
           {counts.none ? ` · 정보없음 ${counts.none}` : ''} · {timeText(live.data?.updatedAt)} 기준
-          {live.error ? ' · ⚠️ 갱신 실패' : ''}
+          {live.error || live.data?.error ? ' · ⚠️ 갱신 실패' : ''}
         </Text>
+        {live.data && !live.data.tracked && (
+          <Text style={{ color: c.sub, fontSize: 11, marginTop: 2 }}>
+            이 화면을 보는 동안 1분마다 갱신 · 빠름/정시/늦음은 버스가 3정류장 이상 지나야 표시
+          </Text>
+        )}
         <View style={{ marginTop: 8 }}>
           <Segmented<Mode>
             options={[

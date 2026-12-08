@@ -17,12 +17,23 @@ export interface RouteRow {
   interval_min: number | null;
   turn_ord: number | null;
   active: number;
+  /** 1 = polled by the cron every minute (labels, history); 0 = only polled while someone has it open */
+  tracked: number;
 }
 
-export async function getRoutes(env: Env, activeOnly = true): Promise<RouteRow[]> {
-  const q = activeOnly ? 'SELECT * FROM routes WHERE active = 1 ORDER BY region_id, route_no' : 'SELECT * FROM routes ORDER BY region_id, route_no';
+export async function getRoutes(env: Env, opts: { activeOnly?: boolean; trackedOnly?: boolean } = {}): Promise<RouteRow[]> {
+  const where = [opts.activeOnly !== false && 'active = 1', opts.trackedOnly && 'tracked = 1'].filter(Boolean);
+  const q = `SELECT * FROM routes ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY region_id, route_no`;
   return (await env.DB.prepare(q).all<RouteRow>()).results;
 }
+
+/** API calls made today (KST) for one operation, e.g. 'getRouteAcctoBusLcList' */
+export async function callsToday(env: Env, op: string, day: string): Promise<number> {
+  return (await env.DB.prepare('SELECT calls FROM usage WHERE day = ? AND op = ?').bind(day, op).first<{ calls: number }>())?.calls ?? 0;
+}
+
+export const recordCalls = (env: Env, day: string, op: string, n: number) =>
+  env.DB.prepare('INSERT INTO usage (day, op, calls) VALUES (?, ?, ?) ON CONFLICT(day, op) DO UPDATE SET calls = calls + excluded.calls').bind(day, op, n);
 
 export async function getRoute(env: Env, id: string): Promise<RouteRow | null> {
   return env.DB.prepare('SELECT * FROM routes WHERE id = ?').bind(id).first<RouteRow>();

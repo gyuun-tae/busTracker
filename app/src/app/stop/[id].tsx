@@ -5,7 +5,7 @@ import { Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import { api } from '@/api/client';
 import { groupByRoute, type RouteGroup } from '@/arrivals';
 import { RouteArrivalRow } from '@/components/RouteArrivalRow';
-import { ErrorView, Legend, Loading, Star } from '@/components/ui';
+import { ErrorView, Legend, Loading, RefreshButton, Star } from '@/components/ui';
 import { timeText } from '@/format';
 import { MAX_PINS, useFavorites } from '@/hooks/useFavorites';
 import { usePolling } from '@/hooks/usePolling';
@@ -18,7 +18,8 @@ export default function StopArrivalsScreen() {
   const c = useColors();
   const router = useRouter();
   const fav = useFavorites();
-  const arr = usePolling(() => api.stopArrivals(id), `arrivals:${id}`, 15_000);
+  // every minute while open; 새로고침 asks the server to fetch now
+  const arr = usePolling((force) => api.stopArrivals(id, force), `arrivals:${id}`, 60_000);
   const [pinFull, setPinFull] = useState(false);
 
   useEffect(() => {
@@ -47,7 +48,8 @@ export default function StopArrivalsScreen() {
       options={{
         title: stopName,
         headerRight: () => (
-          <View style={{ paddingHorizontal: 8 }}>
+          <View style={{ paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <RefreshButton loading={arr.loading} onPress={arr.refresh} />
             <Star
               on={fav.isStopFav(id)}
               onPress={() => fav.toggleStop({ id, name: stopName, arsId: stop?.arsId, direction: stop?.direction })}
@@ -86,7 +88,7 @@ export default function StopArrivalsScreen() {
         ) : null}
         <Text style={{ color: c.sub, fontSize: 12 }}>
           {stop?.arsId ? `${stop.arsId} · ` : ''}
-          {timeText(arr.data.updatedAt)} 기준 · 15초마다 갱신{arr.error ? ' · ⚠️ 갱신 실패' : ''}
+          {timeText(arr.data.updatedAt)} 기준 · 1분마다 갱신{arr.error || arr.data.error ? ' · ⚠️ 갱신 실패' : ''}
         </Text>
 
         {arr.data.routes.length > 0 && (
@@ -125,10 +127,16 @@ export default function StopArrivalsScreen() {
           </View>
         )}
 
+        {arr.data.error ? (
+          <Text style={{ color: PIN, fontSize: 12, marginTop: 6 }}>
+            일부 노선은 도착 정보를 불러오지 못했어요. 그 노선을 열면 실시간 위치로 볼 수 있어요.
+          </Text>
+        ) : null}
         <Legend compact />
         <Text style={{ color: c.sub, fontSize: 12, paddingBottom: 6 }}>
           큰 숫자: 실제 구간 소요시간과 이 버스의 속도를 반영한 예상 도착시간{'\n'}
-          기준: 카카오맵·광주버스 앱과 같은 방식(직전 버스 3대의 구간 소요시간)으로 계산한 도착시간
+          기준: 카카오맵·광주버스 앱과 같은 방식(직전 버스 3대의 구간 소요시간)으로 계산한 도착시간{'\n'}
+          빠름/정시/늦음이 없는 버스: 실시간 분석 노선이 아니라 버스 앱 도착시간만 표시 (노선을 열어 보면 분석 시작)
         </Text>
       </View>
       <SectionList

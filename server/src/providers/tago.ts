@@ -2,10 +2,11 @@
  * 국토교통부 TAGO open APIs (data.go.kr). 10,000 calls/day per operation on a dev account.
  *   BusRouteInfoInqireService : getRouteNoList, getRouteInfoIem, getRouteAcctoThrghSttnList
  *   BusLcInfoInqireService    : getRouteAcctoBusLcList  (GPS positions)
+ *   ArvlInfoInqireService     : getSttnAcctoArvlPrearngeInfoList (BIS arrival predictions at a stop)
  */
 import type { FeedBus } from '../core/types';
 import { asArray, getJson, num, routeNoMatchRank } from './http';
-import type { ProviderRoute, ProviderStop, TransitProvider } from './types';
+import type { ProviderArrival, ProviderRoute, ProviderStop, TransitProvider } from './types';
 
 const BASE = 'https://apis.data.go.kr/1613000';
 
@@ -28,8 +29,31 @@ export function tagoProvider(serviceKey: string, cityCode: string, onCall: (op: 
     return items(await getJson(`${BASE}/${path}`, { _type: 'json', cityCode, numOfRows: 1000, pageNo: 1, ...params }, serviceKey));
   };
 
+  const toRoute = (r: any): ProviderRoute => ({
+    providerRouteId: String(r.routeid),
+    routeNo: String(r.routeno),
+    startStop: r.startnodenm,
+    endStop: r.endnodenm,
+    firstTime: hhmm(r.startvehicletime),
+    lastTime: hhmm(r.endvehicletime),
+  });
+
   return {
     name: 'tago',
+    async listRoutes() {
+      return (await call('BusRouteInfoInqireService/getRouteNoList', {})).map(toRoute);
+    },
+    async getStopArrivals(stopId) {
+      const list = await call('ArvlInfoInqireService/getSttnAcctoArvlPrearngeInfoList', { nodeId: stopId });
+      return list.map(
+        (a): ProviderArrival => ({
+          providerRouteId: String(a.routeid),
+          routeNo: String(a.routeno),
+          stopsAway: num(a.arrprevstationcnt),
+          etaSec: num(a.arrtime),
+        }),
+      );
+    },
     async findRoutes(routeNo) {
       const list = await call('BusRouteInfoInqireService/getRouteNoList', { routeNo });
       const ranked = list
@@ -46,15 +70,7 @@ export function tagoProvider(serviceKey: string, cityCode: string, onCall: (op: 
         } catch {
           /* optional */
         }
-        out.push({
-          providerRouteId: String(r.routeid),
-          routeNo: String(r.routeno),
-          startStop: r.startnodenm,
-          endStop: r.endnodenm,
-          firstTime: hhmm(r.startvehicletime),
-          lastTime: hhmm(r.endvehicletime),
-          intervalMin,
-        });
+        out.push({ ...toRoute(r), intervalMin });
       }
       return out;
     },

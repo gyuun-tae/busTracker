@@ -1,6 +1,7 @@
 /**
- * Regions and tuning knobs. To add a region: append a RegionConfig. To add a route: append its number to
- * trackedRouteNos (synced automatically by the next cron run) or call POST /api/admin/routes.
+ * Regions and tuning knobs. To add a region: append a RegionConfig. Every route of a region is registered
+ * automatically (a few per cron run); trackedRouteNos are the ones polled every minute for 빠름/정시/늦음 —
+ * add a number there (or POST /api/admin/routes) to track it, within the daily API quota.
  */
 export type ProviderName = 'tago' | 'gjbis' | 'mock';
 
@@ -84,7 +85,10 @@ export const TUNING = {
 
   // --- quota ---
   dailyBudgetPerOp: 10_000,
-  budgetSafety: 0.9,
+  /** the cron spreads this share of the day's position calls; on-demand refreshes use the rest */
+  budgetSafety: 0.95,
+  /** on-demand refreshes stop at this share of the daily quota */
+  onDemandStop: 0.98,
 };
 
 /**
